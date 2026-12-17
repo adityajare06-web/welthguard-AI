@@ -67,6 +67,13 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in s.split(",") if origin.strip()]
         return v
 
+    # OAuth (Google & GitHub)
+    FRONTEND_URL: str = "http://localhost:5173"
+    GOOGLE_CLIENT_ID: Optional[str] = None
+    GOOGLE_CLIENT_SECRET: Optional[str] = None
+    GITHUB_CLIENT_ID: Optional[str] = None
+    GITHUB_CLIENT_SECRET: Optional[str] = None
+
     # AI/LLM
     OPENAI_API_KEY: Optional[str] = None
     ANTHROPIC_API_KEY: Optional[str] = None

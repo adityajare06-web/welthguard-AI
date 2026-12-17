@@ -20,6 +20,7 @@ const Register = lazy(() => import('@pages/Auth/Register'))
 const ForgotPassword = lazy(() => import('@pages/Auth/ForgotPassword'))
 const ResetPassword = lazy(() => import('@pages/Auth/ResetPassword'))
 const MFASetup = lazy(() => import('@pages/Auth/MFASetup'))
+const OAuthCallback = lazy(() => import('@pages/Auth/OAuthCallback'))
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/mfa-setup" element={<MFASetup />} />
+          <Route path="/oauth/callback" element={<OAuthCallback />} />
         </Route>
 
         <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>

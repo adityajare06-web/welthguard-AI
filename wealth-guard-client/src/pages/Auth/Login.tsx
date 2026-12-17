@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
+import { OAuthButtons } from '@components/auth/OAuthButtons'
 import { AlertCircle, Eye, EyeOff, ArrowRight } from 'lucide-react'
 
 export function Login() {
@@ -14,6 +15,12 @@ export function Login() {
 
   const { login, demoLogin } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+
+  useEffect(() => {
+    const oauthErr = searchParams.get('oauth_error')
+    if (oauthErr) setErrorMsg(oauthErr)
+  }, [searchParams])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -143,14 +150,17 @@ export function Login() {
         </div>
       </div>
 
-      <button
-        onClick={handleDemoLogin}
-        type="button"
-        disabled={loading}
-        className="btn-secondary w-full py-2.5"
-      >
-        Explore Demo Workspace
-      </button>
+      <div className="space-y-2.5">
+        <OAuthButtons disabled={loading} />
+        <button
+          onClick={handleDemoLogin}
+          type="button"
+          disabled={loading}
+          className="btn-outline w-full py-2.5 text-xs"
+        >
+          Explore Demo Workspace
+        </button>
+      </div>
 
       <p className="mt-6 text-center text-sm text-zinc-400">
         Don&apos;t have an account?{' '}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
+import { OAuthButtons } from '@components/auth/OAuthButtons'
 import { AlertCircle, Eye, EyeOff, ArrowRight } from 'lucide-react'
 
 export function Register() {
@@ -160,14 +161,17 @@ export function Register() {
         </div>
       </div>
 
-      <button
-        onClick={handleDemoLogin}
-        type="button"
-        disabled={loading}
-        className="btn-secondary w-full py-2.5"
-      >
-        Explore Demo Workspace
-      </button>
+      <div className="space-y-2.5">
+        <OAuthButtons disabled={loading} />
+        <button
+          onClick={handleDemoLogin}
+          type="button"
+          disabled={loading}
+          className="btn-outline w-full py-2.5 text-xs"
+        >
+          Explore Demo Workspace
+        </button>
+      </div>
 
       <p className="mt-6 text-center text-sm text-zinc-400">
         Already have an account?{' '}

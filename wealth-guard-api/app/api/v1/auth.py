@@ -3,8 +3,11 @@
 import uuid
 from datetime import datetime, timedelta
 from typing import Optional
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -263,4 +266,151 @@ async def get_current_user_info(
     current_user: User = Depends(get_current_user),
 ):
     """Get current user profile."""
-    return current_user.to_dict()
+    return current_user.to_dict(exclude={"password_hash"})
+
+
+def _build_callback_url(request: Request, provider: str) -> str:
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    host = request.headers.get("x-forwarded-host", request.url.netloc)
+    return f"{proto}://{host}{settings.API_V1_PREFIX}/auth/oauth/{provider}/callback"
+
+
+@router.get("/oauth/{provider}")
+async def oauth_login(provider: str, request: Request):
+    """Redirect user to Google or GitHub OAuth consent screen."""
+    provider = provider.lower()
+    frontend = settings.FRONTEND_URL.rstrip("/")
+
+    if provider == "google":
+        if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
+            msg = urlencode({"oauth_error": "Google login is not configured yet. Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in Render."})
+            return RedirectResponse(f"{frontend}/login?{msg}")
+        params = urlencode({
+            "client_id": settings.GOOGLE_CLIENT_ID,
+            "redirect_uri": _build_callback_url(request, "google"),
+            "response_type": "code",
+            "scope": "openid email profile",
+            "access_type": "offline",
+            "prompt": "select_account",
+        })
+        return RedirectResponse(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
+
+    if provider == "github":
+        if not settings.GITHUB_CLIENT_ID or not settings.GITHUB_CLIENT_SECRET:
+            msg = urlencode({"oauth_error": "GitHub login is not configured yet. Add GITHUB_CLIENT_ID & GITHUB_CLIENT_SECRET in Render."})
+            return RedirectResponse(f"{frontend}/login?{msg}")
+        params = urlencode({
+            "client_id": settings.GITHUB_CLIENT_ID,
+            "redirect_uri": _build_callback_url(request, "github"),
+            "scope": "read:user user:email",
+        })
+        return RedirectResponse(f"https://github.com/login/oauth/authorize?{params}")
+
+    msg = urlencode({"oauth_error": f"Unsupported OAuth provider: {provider}"})
+    return RedirectResponse(f"{frontend}/login?{msg}")
+
+
+@router.get("/oauth/{provider}/callback")
+async def oauth_callback(
+    provider: str,
+    request: Request,
+    code: Optional[str] = None,
+    error: Optional[str] = None,
+    db: AsyncSession = Depends(get_db_session),
+):
+    """Handle Google or GitHub OAuth callback and issue WealthGuard JWTs."""
+    provider = provider.lower()
+    frontend = settings.FRONTEND_URL.rstrip("/")
+
+    if error or not code:
+        msg = urlencode({"oauth_error": error or "OAuth authorization cancelled."})
+        return RedirectResponse(f"{frontend}/login?{msg}")
+
+    email: Optional[str] = None
+    full_name: str = "WealthGuard User"
+
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            if provider == "google":
+                token_res = await client.post(
+                    "https://oauth2.googleapis.com/token",
+                    data={
+                        "code": code,
+                        "client_id": settings.GOOGLE_CLIENT_ID,
+                        "client_secret": settings.GOOGLE_CLIENT_SECRET,
+                        "redirect_uri": _build_callback_url(request, "google"),
+                        "grant_type": "authorization_code",
+                    },
+                )
+                token_data = token_res.json()
+                access_tok = token_data.get("access_token")
+                if not access_tok:
+                    raise ValueError("Failed to obtain Google access token.")
+                user_res = await client.get(
+                    "https://www.googleapis.com/oauth2/v2/userinfo",
+                    headers={"Authorization": f"Bearer {access_tok}"},
+                )
+                info = user_res.json()
+                email = info.get("email")
+                full_name = info.get("name") or (email.split("@")[0] if email else "Google User")
+
+            elif provider == "github":
+                token_res = await client.post(
+                    "https://github.com/login/oauth/access_token",
+                    json={
+                        "client_id": settings.GITHUB_CLIENT_ID,
+                        "client_secret": settings.GITHUB_CLIENT_SECRET,
+                        "code": code,
+                        "redirect_uri": _build_callback_url(request, "github"),
+                    },
+                    headers={"Accept": "application/json"},
+                )
+                token_data = token_res.json()
+                access_tok = token_data.get("access_token")
+                if not access_tok:
+                    raise ValueError("Failed to obtain GitHub access token.")
+                gh_headers = {"Authorization": f"Bearer {access_tok}", "Accept": "application/json"}
+                user_res = await client.get("https://api.github.com/user", headers=gh_headers)
+                info = user_res.json()
+                full_name = info.get("name") or info.get("login") or "GitHub User"
+                email = info.get("email")
+                if not email:
+                    emails_res = await client.get("https://api.github.com/user/emails", headers=gh_headers)
+                    for item in emails_res.json():
+                        if isinstance(item, dict) and item.get("primary") and item.get("verified"):
+                            email = item.get("email")
+                            break
+                        if isinstance(item, dict) and item.get("email") and not email:
+                            email = item.get("email")
+            else:
+                raise ValueError(f"Unsupported provider: {provider}")
+    except Exception as exc:
+        msg = urlencode({"oauth_error": f"OAuth sign-in failed: {exc}"})
+        return RedirectResponse(f"{frontend}/login?{msg}")
+
+    if not email:
+        msg = urlencode({"oauth_error": f"Could not retrieve verified email from {provider}."})
+        return RedirectResponse(f"{frontend}/login?{msg}")
+
+    res = await db.execute(select(User).where(User.email == email.lower()))
+    user = res.scalar_one_or_none()
+    if not user:
+        user = User(
+            email=email.lower(),
+            password_hash=hash_password(generate_secure_token(32)),
+            full_name=full_name,
+            email_verified=True,
+            role=UserRole.USER,
+            kyc_status=KYCStatus.PENDING,
+            risk_profile=RiskProfile.MODERATE,
+            currency="INR",
+            theme="dark",
+        )
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+
+    access_token = create_access_token(subject=user.id)
+    refresh_token = create_refresh_token(subject=user.id)
+    frag = urlencode({"access_token": access_token, "refresh_token": refresh_token})
+    return RedirectResponse(f"{frontend}/oauth/callback#{frag}")
