@@ -12,6 +12,7 @@ import {
   Sun,
   Moon,
   LogOut,
+  X,
 } from 'lucide-react'
 
 interface SidebarNavProps {
@@ -19,9 +20,18 @@ interface SidebarNavProps {
   resolvedTheme: 'dark' | 'light'
   setTheme: (theme: 'dark' | 'light') => void
   onLogout: () => Promise<void>
+  mobileOpen?: boolean
+  onMobileClose?: () => void
 }
 
-export function SidebarNav({ user, resolvedTheme, setTheme, onLogout }: SidebarNavProps) {
+export function SidebarNav({
+  user,
+  resolvedTheme,
+  setTheme,
+  onLogout,
+  mobileOpen = false,
+  onMobileClose,
+}: SidebarNavProps) {
   const location = useLocation()
 
   const navGroups = [
@@ -50,13 +60,23 @@ export function SidebarNav({ user, resolvedTheme, setTheme, onLogout }: SidebarN
     },
   ]
 
-  return (
-    <aside className="w-64 bg-[#0D1016] text-zinc-100 h-screen flex flex-col border-r border-white/[0.06] fixed left-0 top-0 z-50 select-none">
+  const sidebarContent = (
+    <aside className="w-64 bg-[#0D1016] text-zinc-100 h-full flex flex-col border-r border-white/[0.06] select-none">
       {/* Brand Header */}
       <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.06]">
-        <Link to="/dashboard">
+        <Link to="/dashboard" onClick={onMobileClose}>
           <BrandLogo size="sm" badge="OS" />
         </Link>
+        {onMobileClose && (
+          <button
+            type="button"
+            onClick={onMobileClose}
+            className="lg:hidden p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+            aria-label="Close navigation"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {/* Navigation Links */}
@@ -74,6 +94,7 @@ export function SidebarNav({ user, resolvedTheme, setTheme, onLogout }: SidebarN
                   <Link
                     key={item.href}
                     to={item.href}
+                    onClick={onMobileClose}
                     className={`
                       flex items-center rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-150 relative
                       ${isActive
@@ -138,5 +159,25 @@ export function SidebarNav({ user, resolvedTheme, setTheme, onLogout }: SidebarN
         </div>
       </div>
     </aside>
+  )
+
+  return (
+    <>
+      {/* Desktop Fixed Sidebar */}
+      <div className="hidden lg:block fixed left-0 top-0 h-screen z-50">
+        {sidebarContent}
+      </div>
+
+      {/* Mobile Slide-Over Drawer */}
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            onClick={onMobileClose}
+          />
+          <div className="relative z-10 h-full">{sidebarContent}</div>
+        </div>
+      )}
+    </>
   )
 }

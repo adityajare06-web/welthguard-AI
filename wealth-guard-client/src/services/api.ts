@@ -12,8 +12,8 @@ class ApiService {
       headers: {
         'Content-Type': 'application/json',
       },
-      withCredentials: true,
-      timeout: 30000,
+      withCredentials: false,
+      timeout: 65000,
     })
 
     this.setupInterceptors()

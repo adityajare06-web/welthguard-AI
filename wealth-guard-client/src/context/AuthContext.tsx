@@ -53,6 +53,9 @@ const REFRESH_TOKEN_KEY = 'wg_refresh_token'
 const USER_KEY = 'wg_user'
 
 function extractErrorMessage(error: any, fallback: string): string {
+  if (error?.code === 'ECONNABORTED' || error?.message === 'Network Error') {
+    return 'Server is waking up on free hosting (takes ~30s). Please tap again in a few seconds.'
+  }
   const detail = error?.response?.data?.detail
   if (Array.isArray(detail)) {
     return detail.map((d: any) => d?.msg || String(d)).join(', ')

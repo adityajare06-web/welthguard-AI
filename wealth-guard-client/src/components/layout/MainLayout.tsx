@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { SidebarNav } from './SidebarNav'
 import { TopBar } from './TopBar'
@@ -8,9 +9,11 @@ import { api } from '@services/api'
 export function MainLayout() {
   const { user, logout } = useAuth()
   const { theme, resolvedTheme, setTheme } = useTheme()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const navigate = useNavigate()
 
   const handleLogout = async () => {
+    setMobileMenuOpen(false)
     await logout()
     navigate('/login')
   }
@@ -31,8 +34,10 @@ export function MainLayout() {
         resolvedTheme={resolvedTheme}
         setTheme={setTheme}
         onLogout={handleLogout}
+        mobileOpen={mobileMenuOpen}
+        onMobileClose={() => setMobileMenuOpen(false)}
       />
-      <div className="flex-1 flex flex-col pl-64 min-w-0">
+      <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
         <TopBar
           user={user}
           theme={theme}
@@ -40,8 +45,9 @@ export function MainLayout() {
           onThemeToggle={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
           onGetNotifications={getNotifications}
           onLogout={handleLogout}
+          onMenuClick={() => setMobileMenuOpen(true)}
         />
-        <main className="flex-1 p-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
           <Outlet />
         </main>
       </div>
