@@ -20,7 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Uuid as UUID
 import uuid
 
-from app.core.database import Base
+from app.core.database import Base, BaseModelMixin
 
 
 class GoalType(str, enum.Enum):
@@ -82,7 +82,7 @@ class RecommendationStatus(str, enum.Enum):
     EXECUTED = "executed"
 
 
-class InvestmentGoal(Base):
+class InvestmentGoal(Base, BaseModelMixin):
     """User investment goal."""
 
     __tablename__ = "investment_goals"

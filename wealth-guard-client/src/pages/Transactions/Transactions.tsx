@@ -3,22 +3,43 @@ import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { LoadingSpinner } from '@components/common/LoadingSpinner'
 import { api } from '@services/api'
-import { clsx } from 'clsx'
+import { AlertCircle, CheckCircle2, Plus, Trash2, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+
+const EXPENSE_CATEGORIES = [
+  { value: 'food', label: 'Food & Dining' },
+  { value: 'housing', label: 'Housing & Rent' },
+  { value: 'transportation', label: 'Transportation' },
+  { value: 'utilities', label: 'Utilities' },
+  { value: 'shopping', label: 'Shopping' },
+  { value: 'subscriptions', label: 'Subscriptions' },
+  { value: 'healthcare', label: 'Healthcare' },
+  { value: 'entertainment', label: 'Entertainment' },
+  { value: 'education', label: 'Education' },
+  { value: 'taxes', label: 'Taxes' },
+  { value: 'other_expense', label: 'Other Expense' },
+]
+
+const INCOME_CATEGORIES = [
+  { value: 'salary', label: 'Salary' },
+  { value: 'freelance', label: 'Freelance' },
+  { value: 'business', label: 'Business' },
+  { value: 'dividends', label: 'Dividends' },
+  { value: 'interest', label: 'Interest' },
+  { value: 'other_income', label: 'Other Income' },
+]
 
 export function Transactions() {
   const { user } = useAuth()
   const [formData, setFormData] = useState({
     type: 'expense' as 'income' | 'expense',
-    category: 'other',
+    category: 'other_expense',
     amount: '',
     description: '',
-    account_id: '',
     date: new Date().toISOString().split('T')[0],
   })
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
 
-  // Queries
   const {
     data: transactions,
     isLoading: transactionsLoading,
@@ -30,17 +51,27 @@ export function Transactions() {
     refetchOnWindowFocus: false,
   })
 
-  // Mutations
   const createTransactionMutation = useMutation({
     mutationFn: (data: any) => api.createTransaction(data),
     onSuccess: () => {
       refetchTransactions()
-      setFormData({ type: 'expense', category: 'other', amount: '', description: '', account_id: '', date: new Date().toISOString().split('T')[0] })
-      setSuccessMsg('Transaction added!')
+      setFormData({
+        type: 'expense',
+        category: 'other_expense',
+        amount: '',
+        description: '',
+        date: new Date().toISOString().split('T')[0],
+      })
+      setSuccessMsg('Transaction recorded successfully.')
       setErrorMsg('')
     },
-    onError: () => {
-      setErrorMsg('Failed to add transaction.')
+    onError: (err: any) => {
+      const detail = err?.response?.data?.detail
+      const msg = Array.isArray(detail)
+        ? detail.map((d: any) => d?.msg || String(d)).join(', ')
+        : detail || err?.response?.data?.error?.message || 'Failed to add transaction.'
+      setErrorMsg(msg)
+      setSuccessMsg('')
     },
   })
 
@@ -55,283 +86,277 @@ export function Transactions() {
     return <LoadingSpinner fullScreen />
   }
 
-  // Computed values
-  const totalIncome = transactions?.filter((t: any) => t.type === 'income')
-    .reduce((sum: number, t: any) => sum + t.amount, 0) || 0
+  const txList: any[] = Array.isArray(transactions) ? transactions : []
 
-  const totalExpense = transactions?.filter((t: any) => t.type === 'expense')
-    .reduce((sum: number, t: any) => sum + t.amount, 0) || 0
+  const totalIncome = txList
+    .filter((t) => t.type === 'income')
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0)
 
-  const categoryBreakdown = transactions?.reduce(
-    (acc: any, t: any) => {
-      const cat = t.category || 'Other'
-      acc[cat] = (acc[cat] || 0) + t.amount
-      return acc
-    },
-    {} as any,
-  ) || {}
+  const totalExpense = txList
+    .filter((t) => t.type === 'expense')
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0)
+
+  const netCashflow = totalIncome - totalExpense
+
+  const handleTypeChange = (newType: 'income' | 'expense') => {
+    setFormData((prev) => ({
+      ...prev,
+      type: newType,
+      category: newType === 'income' ? 'salary' : 'other_expense',
+    }))
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg('')
     setSuccessMsg('')
-    if (!parseFloat(formData.amount)) {
-      setErrorMsg('Please enter a valid amount.')
+    const parsedAmount = parseFloat(formData.amount)
+    if (!parsedAmount || parsedAmount <= 0) {
+      setErrorMsg('Please enter a valid positive amount.')
+      return
+    }
+    if (!formData.description.trim()) {
+      setErrorMsg('Please enter a description.')
       return
     }
     createTransactionMutation.mutate({
       type: formData.type,
       category: formData.category,
-      amount: parseFloat(formData.amount),
-      description: formData.description,
+      amount: parsedAmount,
+      description: formData.description.trim(),
       date: formData.date,
-      account_id: formData.account_id || undefined,
     })
   }
 
+  const categories = formData.type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES
+
   return (
-    <div className="space-y-6 bg-[#090B10]">
-      {/* Alerts */}
-      {errorMsg && (
-        <div className="p-3 rounded-xl rounded-ltr-none border border-rose-500/40 bg-rose-500/10 text-rose-300 text-xs flex items-center gap-3">
-          <svg width="16" height="16" viewBox="0 0 24 24" className="fill-current"><path fill="#ef4444" d="M10.29 3.86l2.83 2.83a5.96 5.96 0 0 1 0 8.42 5.95 5.95 0 0 1-8.42 0l-2.83-2.83a5.96 5.96 0 0 1 0-8.42Zm5.74 3.61a1 1 0 1 1-1.42 1.42l2.19 2.19.7 1.4a.75.75 0 0 0 .66-.2l1.5-1.35a.75.75 0 0 0-.15-.86l-2.19-2.19L16 5.73l2.84 2.84Zm3.5-4.28a1 1 0 0 0 0 2.83l-1.61.67.67-1.61a.75.75 0 0 0-.2-.66l-1.5-1.35.67-1.61a1 1 0 0 0-.86-.15Zm-2.16 1.78a1 1 0 1 0 0 2.22l.7.7a.75.75 0 0 0 .57.12l1.5-1.13.7.7a.75.75 0 0 0 .57.12l-1.13 1.5.7a.75.75 0 0 0 .12.57.75.75 0 0 0 .12-.57l-1.5 1.13.7-.7a.75.75 0 0 0-.12-.57.75.75 0 0 0-.57-.12ZM7.76 2.18a.75.75 0 0 1 .37.93l-.55 1.06h.88l-.37 1.06a.75.75 0 0 1-.66.2l-.88-.37 1.06-.55a.75.75 0 0 1 .2-.66Zm1.48 3.35a.75.75 0 0 1 .37.93L8.65 3.32l-.55 1.06h.88l-.37 1.06a.75.75 0 0 1-.66.2l-.88-.37 1.06-.55a.75.75 0 0 1 .2-.66Zm4.01 1.78a.75.75 0 0 1 .37.93l-.55 1.06h.88l-.37 1.06a.75.75 0 0 1-.66.2l-.88-.37 1.06-.55a.75.75 0 0 1 .2-.66Zm4.06-6.11a.75.75 0 0 1 .37.93l-.55 1.06h.88l-.37 1.06a.75.75 0 0 1-.66.2l-.88-.37 1.06-.55a.75.75 0 0 1 .2-.66Zm5.46 3.61a1 1 0 1 1-1.42 1.42l2.19 2.19.7 1.4a.75.75 0 0 0 .66-.2l1.5-1.35a.75.75 0 0 0-.15-.86l-2.19-2.19L16 5.73l2.84 2.84Zm-.42 13.97a1 1 0 1 1-1.42 1.42l2.19 2.19.7 1.4a.75.75 0 0 0 .66-.2l1.5-1.35a.75.75 0 0 0-.15-.86l-2.19-2.19L16 5.73l2.84 2.84Zm3.5-11.26a1 1 0 1 1 0 2.83l-1.61.67.67-1.61a.75.75 0 0 0-.2-.66l-1.5-1.35.67-1.61a1 1 0 1 0-.86-.15Zm-3.5 7.16a1 1 0 1 1-1.42 1.42l2.19 2.19.7 1.4a.75.75 0 0 0 .66-.2l1.5-1.35a.75.75 0 0 0-.15-.86l-2.19-2.19L16 5.73l2.84 2.84Zm1.92 8.32a.75.75 0 0 1 .37.93l-.55 1.06h.88l-.37 1.06a.75.75 0 0 1-.66.2l-.88-.37 1.06-.55a.75.75 0 0 1 .2-.66Z"/></svg>
-          <span className="font-medium">There was an error. Please try again.</span>
-        </div>
-      )}
-      {successMsg && (
-        <div className="p-3 rounded-xl rounded-ltr-none border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs flex items-center gap-3">
-          <svg width="16" height="16" viewBox="0 0 24 24" className="fill-current"><path fill="#22c55e" d="M12 6.55l2.26 2.26a1.96 1.96 0 0 0 .07-.67l-2.83-2.83a1.96 1.96 0 0 0-.66-.2l-1.5 1.35a1.96 1.96 0 0 0 .15.86l2.19 2.19Zm0-9.24a5.96 5.96 0 0 1 7.67 5.98l-.38-.38a6 6 0 0 1-.52-.83l-2.17 2.17ZM3.12 2.53l.38.38a6 6 0 0 1 .52.83l2.17 2.17Z"/></svg>
-          <span className="font-medium">Transaction added successfully!</span>
-        </div>
-      )}
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight text-white">Transactions</h2>
+        <p className="text-sm text-zinc-400 mt-0.5">
+          Record and audit inflows and outflows across your accounts.
+        </p>
+      </div>
 
-      {/* Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="card rounded-xl">
-          <div className="card-header text-xs uppercase tracking-wider text-gray-400">
-            <h3 className="text-sm font-medium text-slate-300">Total Income</h3>
+      {/* Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="card p-5 space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
+            <span>Total Income</span>
+            <ArrowUpRight className="w-4 h-4 text-emerald-400" />
           </div>
-          <div className="card-body">
-            <p className="stat-value text-primary-600 font-black">{totalIncome.toLocaleString()}</p>
-            <p className="text-xs text-gray-500 font-mono">₹</p>
-          </div>
+          <p className="stat-value text-emerald-400">₹{totalIncome.toLocaleString('en-IN')}</p>
         </div>
-
-        <div className="card rounded-xl">
-          <div className="card-header text-xs uppercase tracking-wider text-gray-400">
-            <h3 className="text-sm font-medium text-slate-300">Total Expense</h3>
+        <div className="card p-5 space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
+            <span>Total Expenses</span>
+            <ArrowDownRight className="w-4 h-4 text-rose-400" />
           </div>
-          <div className="card-body">
-            <p className="stat-value text-danger-600 font-black">{totalExpense.toLocaleString()}</p>
-            <p className="text-xs text-gray-500 font-mono">₹</p>
-          </div>
+          <p className="stat-value text-rose-400">₹{totalExpense.toLocaleString('en-IN')}</p>
         </div>
-
-        <div className="card rounded-xl">
-          <div className="card-header text-xs uppercase tracking-wider text-gray-400">
-            <h3 className="text-sm font-medium text-slate-300">Net Saving</h3>
+        <div className="card p-5 space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
+            <span>Net Cashflow</span>
           </div>
-          <div className="card-body">
-            <p className="stat-value text-primary-600 font-black font-bold">{(totalIncome - totalExpense).toLocaleString()}</p>
-            <p className="text-xs text-gray-500 font-mono">₹</p>
-          </div>
-        </div>
-
-        <div className="card rounded-xl">
-          <div className="card-header text-xs uppercase tracking-wider text-gray-400">
-            <h3 className="text-sm font-medium text-slate-300">Categories</h3>
-          </div>
-          <div className="card-body text-xs text-gray-400">
-            {Object.keys(categoryBreakdown).length} categories
-          </div>
+          <p className={`stat-value ${netCashflow >= 0 ? 'text-white' : 'text-rose-400'}`}>
+            {netCashflow >= 0 ? '+' : '-'}₹{Math.abs(netCashflow).toLocaleString('en-IN')}
+          </p>
         </div>
       </div>
 
-      {/* Add Transaction Form */}
-      <div className="card rounded-xl p-6">
-        <div className="card-header text-xs uppercase tracking-wider text-gray-400 mb-4">
-          <h3 className="font-bold text-white">Add Transaction</h3>
+      {/* Alerts */}
+      {errorMsg && (
+        <div className="p-3.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 text-sm flex items-center gap-2.5">
+          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{errorMsg}</span>
         </div>
-        <div className="card-body space-y-4">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs text-slate-400 block mb-1">Transaction Type</label>
-                <select
-                  className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500"
-                  value={formData.type}
-                  onChange={(e) => setFormData({ ...formData, type: e.target.value as any })}
+      )}
+      {successMsg && (
+        <div className="p-3.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-sm flex items-center gap-2.5">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Add Transaction Form */}
+        <div className="lg:col-span-4">
+          <div className="card">
+            <div className="card-header">
+              <h3 className="text-sm font-semibold text-white">Record Transaction</h3>
+            </div>
+            <form onSubmit={handleSubmit} className="card-body space-y-4">
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-lg bg-[#0D1016] border border-white/[0.06]">
+                <button
+                  type="button"
+                  onClick={() => handleTypeChange('expense')}
+                  className={`py-2 text-xs font-medium rounded-md transition-colors ${
+                    formData.type === 'expense'
+                      ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
                 >
-                  <option value="income">Income (Salary, Bonus, etc.)</option>
-                  <option value="expense">Expense (Food, Bills, etc.)</option>
-                </select>
+                  Expense
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTypeChange('income')}
+                  className={`py-2 text-xs font-medium rounded-md transition-colors ${
+                    formData.type === 'income'
+                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  Income
+                </button>
               </div>
+
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Category</label>
+                <label className="block text-xs font-medium text-zinc-400 mb-1.5">Category</label>
                 <select
-                  className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500"
+                  className="input"
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 >
-                  {formData.type === 'income' ? (
-                    <>
-                      <option value="salary">Salary</option>
-                      <option value="freelance">Freelance</option>
-                      <option value="business">Business</option>
-                      <option value="dividends">Dividends</option>
-                      <option value="interest">Interest</option>
-                      <option value="capital_gains">Capital Gains</option>
-                      <option value="rental_income">Rental Income</option>
-                      <option value="gift">Gift</option>
-                      <option value="other">Other</option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="food">Food & Dining</option>
-                      <option value="transportation">Transportation</option>
-                      <option value="housing">Housing & Rent</option>
-                      <option value="utilities">Utilities</option>
-                      <option value="shopping">Shopping</option>
-                      <option value="entertainment">Entertainment</option>
-                      <option value="education">Education</option>
-                      <option value="healthcare">Healthcare</option>
-                      <option value="travel">Travel</option>
-                      <option value="subscriptions">Subscriptions</option>
-                      <option value="taxes">Taxes</option>
-                      <option value="other">Other</option>
-                    </>
-                  )}
+                  {categories.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
                 </select>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Amount (₹)</label>
+                <label className="block text-xs font-medium text-zinc-400 mb-1.5">Amount (₹)</label>
                 <input
-                  className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500"
                   type="number"
-                  placeholder="0.00"
                   step="0.01"
-                  min="0"
+                  min="0.01"
+                  className="input font-mono"
+                  placeholder="0.00"
                   value={formData.amount}
                   onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                   required
                 />
               </div>
+
               <div>
-                <label className="text-xs text-slate-400 block mb-1">Date</label>
+                <label className="block text-xs font-medium text-zinc-400 mb-1.5">Description</label>
                 <input
-                  className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500"
+                  type="text"
+                  className="input"
+                  placeholder="e.g. Grocery store, Monthly salary"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1.5">Date</label>
+                <input
                   type="date"
+                  className="input font-mono"
                   value={formData.date}
                   onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                   required
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">Description</label>
-              <input
-                className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500"
-                type="text"
-                placeholder="e.g., Monthly salary from XYZ Corp"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              />
-            </div>
-
-            <div className="flex gap-3 mt-3 pt-3 border-t border-slate-800/50">
               <button
                 type="submit"
-                className="btn btn-primary rounded-xl py-2.5 flex-1 flex items-center justify-center disabled:opacity-50"
                 disabled={createTransactionMutation.isPending}
+                className="btn-primary w-full py-2.5"
               >
-                {createTransactionMutation.isPending ? 'Adding...' : 'Add Transaction'}
+                <Plus className="w-4 h-4" />
+                <span>{createTransactionMutation.isPending ? 'Saving...' : 'Add Transaction'}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setFormData({ type: 'expense', category: 'other', amount: '', description: '', account_id: '', date: new Date().toISOString().split('T')[0] })}
-                className="btn btn-outline rounded-xl py-2.5 flex-1 flex items-center justify-center text-slate-400 hover:text-white transition-colors"
-              >
-                Clear
-              </button>
-            </div>
-          </form>
+            </form>
+          </div>
         </div>
-      </div>
 
-      {/* Recent Transactions */}
-      <div className="card rounded-xl p-0">
-        <div className="card-header flex justify-between border-b border-slate-800/50">
-          <h3 className="text-lg font-medium text-white">Recent Transactions</h3>
-          <button
-            className="btn btn-sm btn-outline text-sm text-primary-600 hover:text-primary-400"
-            onClick={() => refetchTransactions}
-          >
-            Refresh
-          </button>
-        </div>
-        <div className="card-body p-4 pt-0 overflow-x-auto">
-          {transactions && transactions.length > 0 ? (
-            <div className="table-container overflow-x-auto rounded-xl bg-[#121620]/50">
-              <table className="table text-xs">
-                <thead>
-                  <tr>
-                    <th className="px-4 py-3 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800/50">Date</th>
-                    <th className="px-4 py-3 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800/50">Type</th>
-                    <th className="px-4 py-3 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800/50">Category</th>
-                    <th className="px-4 py-3 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800/50">Description</th>
-                    <th className="px-4 py-3 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800/50">Amount</th>
-                    <th className="px-4 py-3 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800/50">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {transactions
-                    .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
-                    .slice(0, 20)
-                    .map((t: any, index: number) => (
-                      <tr key={index}>
-                        <td className="px-4 py-2 text-slate-300 font-medium">{new Date(t.date).toLocaleDateString()}</td>
-                        <td className="px-4 py-2 text-slate-300">
-                          {t.type === 'income' ? (
-                            <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-500/30 text-emerald-400 rounded-label">Income</span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-rose-500/30 text-rose-400 rounded-label">Expense</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-2 text-slate-300">{t.category}</td>
-                        <td className="px-4 py-2 text-slate-300 truncate max-w-xs">{t.description}</td>
-                        <td className="px-4 py-2 text-slate-300 font-medium">
-                          {t.type === 'income'
-                            ? `+₹${t.amount.toLocaleString()}`
-                            : `-₹${t.amount.toLocaleString()}`}
-                        </td>
-                        <td>
-                          <button
-                            onClick={() => deleteTransactionMutation.mutate(t.id)}
-                            className="text-xs text-sky-400 hover:underline"
-                          >
-                            Delete
-                          </button>
-                        </td>
+        {/* Ledger Table */}
+        <div className="lg:col-span-8">
+          <div className="card">
+            <div className="card-header">
+              <h3 className="text-sm font-semibold text-white">Ledger History</h3>
+              <span className="text-xs font-mono text-zinc-500">{txList.length} entries</span>
+            </div>
+            <div className="p-0">
+              {txList.length > 0 ? (
+                <div className="table-container rounded-none border-0">
+                  <table className="table text-xs">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th className="text-right">Amount</th>
+                        <th className="text-right">Action</th>
                       </tr>
-                    ))}
-                </tbody>
-              </table>
+                    </thead>
+                    <tbody>
+                      {[...txList]
+                        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                        .map((t) => (
+                          <tr key={t.id}>
+                            <td className="font-mono text-zinc-400">
+                              {new Date(t.date).toLocaleDateString('en-IN')}
+                            </td>
+                            <td>
+                              {t.type === 'income' ? (
+                                <span className="badge bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                  Income
+                                </span>
+                              ) : (
+                                <span className="badge bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                                  Expense
+                                </span>
+                              )}
+                            </td>
+                            <td className="capitalize text-zinc-300">
+                              {String(t.category || '').replace(/_/g, ' ')}
+                            </td>
+                            <td className="text-zinc-400 max-w-xs truncate">{t.description}</td>
+                            <td className="text-right font-mono font-medium tabular-nums">
+                              {t.type === 'income' ? (
+                                <span className="text-emerald-400">
+                                  +₹{Number(t.amount).toLocaleString('en-IN')}
+                                </span>
+                              ) : (
+                                <span className="text-rose-400">
+                                  -₹{Number(t.amount).toLocaleString('en-IN')}
+                                </span>
+                              )}
+                            </td>
+                            <td className="text-right">
+                              <button
+                                onClick={() => deleteTransactionMutation.mutate(t.id)}
+                                className="p-1.5 text-zinc-500 hover:text-rose-400 transition-colors rounded"
+                                title="Delete transaction"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="py-16 px-6 text-center">
+                  <p className="text-sm font-medium text-zinc-300">No transactions yet</p>
+                  <p className="text-xs text-zinc-500 mt-1">
+                    Use the form on the left to record your first transaction.
+                  </p>
+                </div>
+              )}
             </div>
-          ) : (
-            <div className={clsx('empty-state p-8 text-center')}>
-              <div className="empty-state-icon mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20" className="w-12 h-12 mx-auto"><path stroke="#bae6fd" stroke-width="1.5" d="M6 8l4 4 4-4"/></svg>
-              </div>
-              <h4 className="empty-state-title text-lg font-medium text-white mb-2">No Transactions Yet</h4>
-              <p className="empty-state-description text-sm text-gray-500 dark:text-gray-400 mb-6">
-                Add your first salary, expense, or investment.
-              </p>
-            </div>
-          )}
+          </div>
         </div>
       </div>
     </div>

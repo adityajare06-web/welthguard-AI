@@ -1,15 +1,21 @@
 """Investment advisory API routes."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from datetime import date, datetime, timezone
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from decimal import Decimal
 from typing import Optional, List, Dict, Any
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db_session
+from app.api.v1.deps import get_current_user
 from app.services.investment_advisor import get_investment_advisor
+from app.models.user import User
 from app.models.investment import (
     GoalType,
     GoalStatus,
+    InvestmentGoal,
     RecommendationType,
     RecommendationStatus,
 )
@@ -144,6 +150,51 @@ async def get_market_analysis():
         raise HTTPException(
             status_code=500, detail=f"Error fetching market analysis: {str(e)}"
         )
+
+
+class GoalCreateRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=255)
+    target_amount: Decimal = Field(..., gt=0)
+    target_date: date
+    type: GoalType = GoalType.RETIREMENT
+
+
+@router.get("/goals", response_model=List[Dict[str, Any]])
+async def list_investment_goals(
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """List user's investment goals."""
+    result = await db.execute(
+        select(InvestmentGoal)
+        .where(InvestmentGoal.user_id == current_user.id)
+        .order_by(InvestmentGoal.target_date)
+    )
+    goals = result.scalars().all()
+    return [g.to_dict() for g in goals]
+
+
+@router.post("/goals", response_model=Dict[str, Any], status_code=status.HTTP_201_CREATED)
+async def create_investment_goal(
+    goal_data: GoalCreateRequest,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Create a new investment goal."""
+    target_dt = datetime.combine(goal_data.target_date, datetime.min.time(), tzinfo=timezone.utc)
+    goal = InvestmentGoal(
+        user_id=current_user.id,
+        name=goal_data.name,
+        type=goal_data.type,
+        target_amount=goal_data.target_amount,
+        target_date=target_dt,
+        expected_return_rate=Decimal("12.0"),
+        risk_profile=current_user.risk_profile.value if current_user.risk_profile else "moderate",
+    )
+    db.add(goal)
+    await db.commit()
+    await db.refresh(goal)
+    return goal.to_dict()
 
 
 @router.get("/goals/plan", response_model=Dict[str, Any])

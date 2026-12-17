@@ -21,7 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Uuid as UUID
 import uuid
 
-from app.core.database import Base
+from app.core.database import Base, BaseModelMixin
 
 
 class AssetType(str, enum.Enum):
@@ -64,7 +64,7 @@ class AssetExchange(str, enum.Enum):
     RBI = "RBI"
 
 
-class Portfolio(Base):
+class Portfolio(Base, BaseModelMixin):
     """Investment portfolio model."""
 
     __tablename__ = "portfolios"
@@ -122,7 +122,7 @@ class Portfolio(Base):
     )
 
 
-class Asset(Base):
+class Asset(Base, BaseModelMixin):
     """Financial asset/instrument model."""
 
     __tablename__ = "assets"
@@ -229,7 +229,7 @@ class Asset(Base):
     )
 
 
-class Holding(Base):
+class Holding(Base, BaseModelMixin):
     """Portfolio holding model."""
 
     __tablename__ = "holdings"

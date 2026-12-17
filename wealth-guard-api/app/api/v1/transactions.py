@@ -1,6 +1,6 @@
 """Transactions API routes."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
 from uuid import UUID
@@ -76,7 +76,7 @@ async def list_transactions(
     transactions = result.scalars().all()
 
     return TransactionListResponse(
-        items=[t.to_dict() for t in transactions],
+        items=[TransactionResponse.model_validate(t) for t in transactions],
         total=total,
         page=pagination.page,
         page_size=pagination.page_size,
@@ -91,20 +91,37 @@ async def create_transaction(
     current_user: User = Depends(get_current_user),
 ):
     """Create a new transaction."""
-    # Verify account belongs to user
-    account = await db.get(Account, transaction_data.account_id)
-    if not account or account.user_id != current_user.id:
-        raise NotFoundError("Account not found")
+    # Verify or resolve account for user
+    account = None
+    if transaction_data.account_id:
+        account = await db.get(Account, transaction_data.account_id)
+        if not account or account.user_id != current_user.id:
+            raise NotFoundError("Account not found")
+    else:
+        existing_acc = await db.execute(
+            select(Account).where(Account.user_id == current_user.id).limit(1)
+        )
+        account = existing_acc.scalar_one_or_none()
+        if not account:
+            account = Account(
+                user_id=current_user.id,
+                name="Primary Account",
+                type=AccountType.SAVINGS,
+                balance=Decimal("0"),
+                currency=current_user.currency or "INR",
+            )
+            db.add(account)
+            await db.flush()
 
     transaction = Transaction(
         user_id=current_user.id,
-        account_id=transaction_data.account_id,
+        account_id=account.id,
         type=transaction_data.type,
         category=transaction_data.category,
         amount=transaction_data.amount,
         description=transaction_data.description,
-        date=transaction_data.date,
-        notes=transaction_data.notes,
+        date=datetime.combine(transaction_data.date, datetime.min.time(), tzinfo=timezone.utc),
+        encrypted_notes=transaction_data.notes,
         tags=transaction_data.tags,
         recurring_rule=transaction_data.recurring_rule,
         asset_id=transaction_data.asset_id,
@@ -123,7 +140,7 @@ async def create_transaction(
     await db.commit()
     await db.refresh(transaction)
 
-    return transaction.to_dict()
+    return TransactionResponse.model_validate(transaction)
 
 
 @router.get("/{transaction_id}", response_model=TransactionResponse)
@@ -136,7 +153,7 @@ async def get_transaction(
     transaction = await db.get(Transaction, transaction_id)
     if not transaction or transaction.user_id != current_user.id:
         raise NotFoundError("Transaction not found")
-    return transaction.to_dict()
+    return TransactionResponse.model_validate(transaction)
 
 
 @router.put("/{transaction_id}", response_model=TransactionResponse)
@@ -171,7 +188,7 @@ async def update_transaction(
 
     await db.commit()
     await db.refresh(transaction)
-    return transaction.to_dict()
+    return TransactionResponse.model_validate(transaction)
 
 
 @router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)

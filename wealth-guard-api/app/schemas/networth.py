@@ -44,12 +44,12 @@ class PropertyCreate(BaseModel):
     """Create property request."""
     name: str = Field(..., min_length=1, max_length=100)
     property_type: PropertyType
-    address: str = Field(..., max_length=500)
-    city: str = Field(..., max_length=100)
-    state: str = Field(..., max_length=100)
+    address: str = Field(default="N/A", max_length=500)
+    city: str = Field(default="Mumbai", max_length=100)
+    state: str = Field(default="Maharashtra", max_length=100)
     country: str = Field(default="India", max_length=100)
-    pincode: str = Field(..., max_length=10)
-    purchase_date: date
+    pincode: str = Field(default="400001", max_length=10)
+    purchase_date: date = Field(default_factory=date.today)
     purchase_value: Decimal = Field(..., gt=0, max_digits=15, decimal_places=2)
     current_value: Decimal = Field(..., gt=0, max_digits=15, decimal_places=2)
     ownership_percentage: Optional[Decimal] = Field(default=Decimal("100"), ge=0, le=100, max_digits=5, decimal_places=2)
@@ -110,10 +110,11 @@ class PropertyResponse(BaseModel):
 class CryptoWalletCreate(BaseModel):
     """Create crypto wallet request."""
     name: str = Field(..., min_length=1, max_length=100)
-    wallet_type: CryptoWalletType
-    address: str = Field(..., min_length=1, max_length=200)
+    wallet_type: CryptoWalletType = CryptoWalletType.HOT_WALLET
+    address: str = Field(default="0x0000000000000000000000000000000000000000", min_length=1, max_length=200)
     blockchain: str = Field(..., max_length=50)
     balance: Optional[Decimal] = Field(default=Decimal("0"), ge=0, max_digits=20, decimal_places=8)
+    balance_usd: Optional[Decimal] = Field(default=Decimal("0"), ge=0, max_digits=20, decimal_places=2)
     tokens: Optional[dict] = None
     exchange_name: Optional[str] = Field(None, max_length=100)
     encrypted_api_key: Optional[str] = None
@@ -142,7 +143,8 @@ class CryptoWalletResponse(BaseModel):
     address: str
     blockchain: str
     balance: Decimal
-    tokens: dict
+    balance_usd: Optional[Decimal] = None
+    tokens: Optional[dict | list] = None
     exchange_name: Optional[str]
     encrypted_api_key: Optional[str]
     encrypted_api_secret: Optional[str]
@@ -158,12 +160,12 @@ class DebtCreate(BaseModel):
     """Create debt request."""
     name: str = Field(..., min_length=1, max_length=100)
     debt_type: DebtType
-    principal_amount: Decimal = Field(..., gt=0, max_digits=15, decimal_places=2)
+    principal_amount: Optional[Decimal] = Field(default=None, gt=0, max_digits=15, decimal_places=2)
     outstanding_amount: Decimal = Field(..., gt=0, max_digits=15, decimal_places=2)
     interest_rate: Optional[Decimal] = Field(None, ge=0, le=100, max_digits=5, decimal_places=2)
     emi_amount: Optional[Decimal] = Field(None, ge=0, max_digits=15, decimal_places=2)
     emi_date: Optional[int] = Field(None, ge=1, le=31)
-    start_date: date
+    start_date: date = Field(default_factory=date.today)
     end_date: Optional[date] = None
     lender: Optional[str] = Field(None, max_length=100)
     collateral: Optional[str] = Field(None, max_length=200)

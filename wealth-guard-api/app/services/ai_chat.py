@@ -1,0 +1,165 @@
+"""Multi-provider free-tier AI chat service for WealthGuard."""
+
+from typing import List, Dict, Optional
+import httpx
+
+from app.core.config import settings
+
+
+SYSTEM_PROMPT = """You are WealthGuard AI Analyst, a friendly and clear personal finance assistant for Indian and global investors.
+Guidelines:
+- Explain things in simple, everyday language so anyone can understand. If you use a financial term (like P/E, LTCG, or Debt/EBITDA), briefly explain what it means in plain words.
+- Start with a quick 1-2 sentence "Bottom Line" summary.
+- Use short sections and clean bullet points (-) with concise takeaways.
+- Do NOT use Markdown tables (| col | col |) or HTML tags like <br>.
+- Use INR (₹) formatting where relevant, and include a brief note to consider personal risk tolerance."""
+
+
+def _is_valid_key(key: Optional[str]) -> bool:
+    return bool(key and key.strip() and not key.strip().startswith("your-"))
+
+
+async def _call_openai_compatible(
+    url: str,
+    model: str,
+    messages: List[Dict[str, str]],
+    api_key: Optional[str] = None,
+    extra_headers: Optional[Dict[str, str]] = None,
+    timeout: float = 25.0,
+) -> Optional[str]:
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    if extra_headers:
+        headers.update(extra_headers)
+
+    payload = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0.6,
+        "max_tokens": 1024,
+    }
+
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        resp = await client.post(url, json=payload, headers=headers)
+        if resp.status_code == 200:
+            data = resp.json()
+            choices = data.get("choices") or []
+            if choices:
+                content = choices[0].get("message", {}).get("content", "")
+                if content and content.strip():
+                    return content.strip()
+    return None
+
+
+async def _call_gemini(
+    api_key: str,
+    system_prompt: str,
+    history: List[Dict[str, str]],
+    timeout: float = 25.0,
+) -> Optional[str]:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={api_key}"
+    contents = []
+    for msg in history:
+        role = "model" if msg["role"] == "assistant" else "user"
+        contents.append({"role": role, "parts": [{"text": msg["content"]}]})
+
+    payload = {
+        "system_instruction": {"parts": [{"text": system_prompt}]},
+        "contents": contents,
+        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 1024},
+    }
+
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        resp = await client.post(url, json=payload)
+        if resp.status_code == 200:
+            data = resp.json()
+            candidates = data.get("candidates") or []
+            if candidates:
+                parts = candidates[0].get("content", {}).get("parts") or []
+                if parts:
+                    text = parts[0].get("text", "")
+                    if text and text.strip():
+                        return text.strip()
+    return None
+
+
+async def generate_llm_response(
+    user_message: str,
+    history: Optional[List[Dict[str, str]]] = None,
+    financial_context: str = "",
+) -> Optional[str]:
+    """Generate a response using the strongest available free LLM provider."""
+    system_content = SYSTEM_PROMPT
+    if financial_context:
+        system_content += f"\n\nLive WealthGuard Data Context:\n{financial_context}"
+
+    recent_history = (history or [])[-10:]
+    messages: List[Dict[str, str]] = [{"role": "system", "content": system_content}]
+    for item in recent_history:
+        role = item.get("role", "user")
+        content = item.get("content", "")
+        if role in ("user", "assistant") and content:
+            messages.append({"role": role, "content": content})
+
+    # Ensure latest user message is at the end
+    if not messages or messages[-1].get("content") != user_message:
+        messages.append({"role": "user", "content": user_message})
+
+    # 1. Groq Free Tier (GPT-OSS 120B / 20B)
+    if _is_valid_key(settings.GROQ_API_KEY):
+        for groq_model in ("openai/gpt-oss-120b", "openai/gpt-oss-20b"):
+            try:
+                reply = await _call_openai_compatible(
+                    url="https://api.groq.com/openai/v1/chat/completions",
+                    model=groq_model,
+                    messages=messages,
+                    api_key=settings.GROQ_API_KEY,
+                )
+                if reply:
+                    return reply
+            except Exception:
+                continue
+
+    # 2. Google Gemini Free Tier (Gemini 2.0 Flash)
+    if _is_valid_key(settings.GEMINI_API_KEY):
+        try:
+            reply = await _call_gemini(
+                api_key=settings.GEMINI_API_KEY,
+                system_prompt=system_content,
+                history=[m for m in messages if m["role"] != "system"],
+            )
+            if reply:
+                return reply
+        except Exception:
+            pass
+
+    # 3. OpenRouter Free Tier (Llama 3.3 70B Instruct Free)
+    if _is_valid_key(settings.OPENROUTER_API_KEY):
+        try:
+            reply = await _call_openai_compatible(
+                url="https://openrouter.ai/api/v1/chat/completions",
+                model="meta-llama/llama-3.3-70b-instruct:free",
+                messages=messages,
+                api_key=settings.OPENROUTER_API_KEY,
+                extra_headers={"HTTP-Referer": "http://localhost:5173", "X-Title": "WealthGuard"},
+            )
+            if reply:
+                return reply
+        except Exception:
+            pass
+
+    # 4. Zero-key free fallback (Pollinations OpenAI-compatible endpoint)
+    try:
+        reply = await _call_openai_compatible(
+            url="https://text.pollinations.ai/openai",
+            model="openai",
+            messages=messages,
+            timeout=20.0,
+        )
+        if reply:
+            return reply
+    except Exception:
+        pass
+
+    return None

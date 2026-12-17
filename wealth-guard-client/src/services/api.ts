@@ -126,38 +126,48 @@ class ApiService {
   }
 
   // Domain API methods for Pages
-  async getTransactions(params?: any) { return this.get<any>('/api/v1/transactions', params) }
+  async getTransactions(params?: any) {
+    const res = await this.get<any>('/api/v1/transactions', params)
+    return Array.isArray(res) ? res : (res?.items ?? [])
+  }
   async createTransaction(data: any) { return this.post<any>('/api/v1/transactions', data) }
   async deleteTransaction(id: string) { return this.delete<any>(`/api/v1/transactions/${id}`) }
 
   async getAccounts() { return this.get<any>('/api/v1/accounts') }
   async createAccount(data: any) { return this.post<any>('/api/v1/accounts', data) }
 
-  async getPortfolios() { return this.get<any>('/api/v1/portfolios') }
+  async getPortfolios() {
+    const res = await this.get<any>('/api/v1/portfolios')
+    return Array.isArray(res) ? res : (res?.items ?? [])
+  }
   async getPortfolio(id: string) { return this.get<any>(`/api/v1/portfolios/${id}`) }
   async getPortfolioAllocation() { return this.get<any>('/api/v1/portfolios/allocation') }
   async createPortfolio(data: any) { return this.post<any>('/api/v1/portfolios', data) }
   async addHolding(portfolioId: string, data: any) { return this.post<any>(`/api/v1/portfolios/${portfolioId}/holdings`, data) }
   async deleteHolding(portfolioId: string, holdingId: string) { return this.delete<any>(`/api/v1/portfolios/${portfolioId}/holdings/${holdingId}`) }
 
-  async getNetWorth() { return this.get<any>('/api/v1/networth') }
+  async getNetWorth() { return this.get<any>('/api/v1/networth/breakdown') }
   async getNetWorthBreakdown() { return this.get<any>('/api/v1/networth/breakdown') }
-  async getProperties() { return this.get<any>('/api/v1/networth/assets/property') }
-  async createProperty(data: any) { return this.post<any>('/api/v1/networth/assets/property', data) }
-  async deleteProperty(id: string) { return this.delete<any>(`/api/v1/networth/assets/property/${id}`) }
+  async getProperties() { return this.get<any>('/api/v1/networth/properties') }
+  async createProperty(data: any) { return this.post<any>('/api/v1/networth/properties', data) }
+  async deleteProperty(id: string) { return this.delete<any>(`/api/v1/networth/properties/${id}`) }
 
-  async getCryptoWallets() { return this.get<any>('/api/v1/networth/assets/crypto') }
-  async createCryptoWallet(data: any) { return this.post<any>('/api/v1/networth/assets/crypto', data) }
-  async deleteCryptoWallet(id: string) { return this.delete<any>(`/api/v1/networth/assets/crypto/${id}`) }
+  async getCryptoWallets() { return this.get<any>('/api/v1/networth/crypto-wallets') }
+  async createCryptoWallet(data: any) { return this.post<any>('/api/v1/networth/crypto-wallets', data) }
+  async deleteCryptoWallet(id: string) { return this.delete<any>(`/api/v1/networth/crypto-wallets/${id}`) }
 
-  async getDebts() { return this.get<any>('/api/v1/networth/liabilities/debt') }
-  async createDebt(data: any) { return this.post<any>('/api/v1/networth/liabilities/debt', data) }
-  async deleteDebt(id: string) { return this.delete<any>(`/api/v1/networth/liabilities/debt/${id}`) }
+  async getDebts() { return this.get<any>('/api/v1/networth/debts') }
+  async createDebt(data: any) { return this.post<any>('/api/v1/networth/debts', data) }
+  async deleteDebt(id: string) { return this.delete<any>(`/api/v1/networth/debts/${id}`) }
 
   async getSecurityStatus() { return this.get<any>('/api/v1/security/status') }
   async getAuditLogs() { return this.get<any>('/api/v1/security/audit-logs') }
-  async getSecurityAlerts() { return this.get<any>('/api/v1/security/alerts') }
+  async getSecurityAlerts() {
+    const res = await this.get<any>('/api/v1/security/alerts')
+    return Array.isArray(res) ? res : (res?.items ?? [])
+  }
   async getTrustedDevices() { return this.get<any>('/api/v1/security/devices') }
+  async revokeTrustedDevice(deviceId: string) { return this.post<any>(`/api/v1/security/devices/${deviceId}/revoke`) }
 
   async getFDRecommendations() { return this.get<any>('/api/v1/investments/fd/recommendations') }
   async getSIPRecommendations() { return this.get<any>('/api/v1/investments/sip/recommendations') }
@@ -166,7 +176,10 @@ class ApiService {
   async getInvestmentGoals() { return this.get<any>('/api/v1/investments/goals') }
   async createInvestmentGoal(data: any) { return this.post<any>('/api/v1/investments/goals', data) }
 
-  async getChatSessions() { return this.get<any>('/api/v1/chat/sessions') }
+  async getChatSessions() {
+    const res = await this.get<any>('/api/v1/chat/sessions')
+    return Array.isArray(res) ? res : (res?.sessions ?? [])
+  }
   async getChatSession(id: string) { return this.get<any>(`/api/v1/chat/sessions/${id}`) }
   async createChatSession(title?: string) { return this.post<any>('/api/v1/chat/sessions', { title }) }
   async sendChatMessage(sessionId: string, content: string) { return this.post<any>(`/api/v1/chat/sessions/${sessionId}/messages`, { content }) }

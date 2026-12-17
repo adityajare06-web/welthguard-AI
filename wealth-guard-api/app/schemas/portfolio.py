@@ -98,7 +98,11 @@ class AssetResponse(BaseModel):
 
 class HoldingCreate(BaseModel):
     """Create holding request."""
-    asset_id: UUID
+    asset_id: Optional[UUID] = None
+    asset_symbol: Optional[str] = Field(None, min_length=1, max_length=20)
+    asset_name: Optional[str] = Field(None, min_length=1, max_length=200)
+    asset_type: Optional[AssetType] = AssetType.STOCK
+    platform: Optional[str] = Field(default="manual", max_length=100)
     quantity: Decimal = Field(..., gt=0, max_digits=20, decimal_places=8)
     avg_buy_price: Decimal = Field(..., gt=0, max_digits=15, decimal_places=2)
 
@@ -114,13 +118,16 @@ class HoldingResponse(BaseModel):
     id: UUID
     portfolio_id: UUID
     asset_id: UUID
+    asset_symbol: Optional[str] = None
+    asset_name: Optional[str] = None
+    asset_type: Optional[AssetType] = None
     quantity: Decimal
     avg_buy_price: Decimal
     total_invested: Decimal
     current_value: Optional[Decimal]
     unrealized_pnl: Optional[Decimal]
     unrealized_pnl_pct: Optional[Decimal]
-    tax_lots: Optional[List[dict]]
+    tax_lots: Optional[List[dict]] = None
     created_at: datetime
     updated_at: datetime
 

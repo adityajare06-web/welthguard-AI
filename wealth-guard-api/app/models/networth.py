@@ -21,7 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Uuid as UUID
 import uuid
 
-from app.core.database import Base
+from app.core.database import Base, BaseModelMixin
 
 
 class PropertyType(str, enum.Enum):
@@ -61,7 +61,7 @@ class DebtType(str, enum.Enum):
     OTHER = "other"
 
 
-class NetWorthSnapshot(Base):
+class NetWorthSnapshot(Base, BaseModelMixin):
     """Net worth historical snapshots."""
 
     __tablename__ = "networth_snapshots"
@@ -122,8 +122,20 @@ class NetWorthSnapshot(Base):
     )
 
 
-class Property(Base):
+class Property(Base, BaseModelMixin):
     """Real estate property model."""
+
+    @property
+    def property_type(self):
+        return self.type
+
+    @property
+    def purchase_value(self):
+        return self.purchase_price
+
+    @property
+    def rental_income(self):
+        return self.monthly_rent
 
     __tablename__ = "properties"
 
@@ -209,8 +221,24 @@ class Property(Base):
     user: Mapped["User"] = relationship("User", back_populates="properties")
 
 
-class CryptoWallet(Base):
+class CryptoWallet(Base, BaseModelMixin):
     """Cryptocurrency wallet model."""
+
+    @property
+    def wallet_type(self):
+        return self.type
+
+    @property
+    def encrypted_api_key(self):
+        return self.api_key_encrypted
+
+    @property
+    def encrypted_api_secret(self):
+        return self.api_secret_encrypted
+
+    @property
+    def last_synced_at(self):
+        return self.balance_updated_at
 
     __tablename__ = "crypto_wallets"
 
@@ -287,8 +315,16 @@ class CryptoWallet(Base):
     )
 
 
-class Debt(Base):
+class Debt(Base, BaseModelMixin):
     """Debt/liability model."""
+
+    @property
+    def debt_type(self):
+        return self.type
+
+    @property
+    def collateral(self):
+        return self.collateral_description
 
     __tablename__ = "debts"
 

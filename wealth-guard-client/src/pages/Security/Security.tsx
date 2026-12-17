@@ -1,5 +1,5 @@
 import { useAuth } from '@context/AuthContext'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import { LoadingSpinner } from '@components/common/LoadingSpinner'
 import { api } from '@services/api'
 import { Shield, Lock, CheckCircle2 } from 'lucide-react'
@@ -7,7 +7,6 @@ import { Shield, Lock, CheckCircle2 } from 'lucide-react'
 export function Security() {
   const { user } = useAuth()
 
-  // Queries
   const { data: securityStatus, isLoading: securityLoading } = useQuery({
     queryKey: ['security-status', user?.id],
     queryFn: () => api.getSecurityStatus(),
@@ -20,71 +19,100 @@ export function Security() {
     enabled: !!user,
   })
 
-  const { data: trustedDevices, isLoading: devicesLoading } = useQuery({
+  const {
+    data: trustedDevices,
+    isLoading: devicesLoading,
+    refetch: refetchDevices,
+  } = useQuery({
     queryKey: ['trusted-devices', user?.id],
     queryFn: () => api.getTrustedDevices(),
     enabled: !!user,
   })
 
-  const isLoading = securityLoading || alertsLoading || devicesLoading
+  const revokeDeviceMutation = useMutation({
+    mutationFn: (deviceId: string) => api.revokeTrustedDevice(deviceId),
+    onSuccess: () => {
+      refetchDevices()
+    },
+  })
 
-  if (isLoading) {
+  if (securityLoading || alertsLoading || devicesLoading) {
     return <LoadingSpinner fullScreen />
   }
 
+  const alertsList: any[] = Array.isArray(securityAlerts) ? securityAlerts : []
+  const devicesList: any[] = Array.isArray(trustedDevices) ? trustedDevices : []
+
   return (
-    <div className="space-y-6 bg-[#090B10]">
-      {/* Security Status */}
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight text-white">Security &amp; Vault</h2>
+        <p className="text-sm text-zinc-400 mt-0.5">
+          Monitor encryption posture, security alerts, and authorized devices.
+        </p>
+      </div>
+
       <div className="grid md:grid-cols-2 gap-6">
-        <div className="card rounded-xl border border-slate-800/60 shadow-card-glow">
-          <div className="card-header border-b border-slate-800/50 px-5 py-4">
-            <h3 className="text-lg font-medium text-white flex items-center gap-2">
-              <Shield className="w-4 h-4 text-sky-400 fill-sky-400" /> Security Status
+        {/* Security Status */}
+        <div className="card">
+          <div className="card-header">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Shield className="w-4 h-4 text-emerald-400" /> Security Posture
             </h3>
           </div>
-          <div className="card-body px-5 py-3 grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs text-slate-400 mb-1 font-medium">2FA Status</p>
-              <p className="text-sm font-medium">
-                {securityStatus?.two_factor_enabled ? (
-                  <span className="px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded-label text-xs font-semibold">Enabled</span>
-                ) : (
-                  <span className="px-2 py-1 bg-rose-500/20 text-rose-400 rounded-label text-xs font-semibold">Disabled</span>
-                )}
-              </p>
+          <div className="card-body grid grid-cols-2 gap-4">
+            <div className="p-3.5 rounded-lg bg-[#0D1016] border border-white/[0.06]">
+              <p className="text-xs text-zinc-400 mb-1.5">Two-Factor Auth</p>
+              {securityStatus?.two_factor_enabled ? (
+                <span className="badge bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  Enabled
+                </span>
+              ) : (
+                <span className="badge bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                  Disabled
+                </span>
+              )}
             </div>
-            <div>
-              <p className="text-xs text-slate-400 mb-1 font-medium">Encryption</p>
-              <p className="text-sm font-medium">
-                {securityStatus?.field_encryption_enabled ? (
-                  <span className="px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded-label text-xs font-semibold">Active</span>
-                ) : (
-                  <span className="px-2 py-1 bg-rose-500/20 text-rose-400 rounded-label text-xs font-semibold">Inactive</span>
-                )}
-              </p>
+            <div className="p-3.5 rounded-lg bg-[#0D1016] border border-white/[0.06]">
+              <p className="text-xs text-zinc-400 mb-1.5">Field Encryption</p>
+              {securityStatus?.field_encryption_enabled ? (
+                <span className="badge bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  AES-256 Active
+                </span>
+              ) : (
+                <span className="badge bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                  Inactive
+                </span>
+              )}
             </div>
           </div>
         </div>
 
         {/* Security Alerts */}
-        <div className="card rounded-xl border border-slate-800/60 shadow-card-glow">
-          <div className="card-header border-b border-slate-800/50 px-5 py-4">
-            <h3 className="text-lg font-medium text-white">Security Alerts</h3>
+        <div className="card">
+          <div className="card-header">
+            <h3 className="text-sm font-semibold text-white">Security Alerts</h3>
+            <span className="text-xs font-mono text-zinc-500">{alertsList.length} active</span>
           </div>
-          <div className="card-body px-5 py-3 space-y-3">
-            {securityAlerts?.length > 0 ? (
-              <div className="space-y-3">
-                {securityAlerts.map((alert: any, index: number) => (
-                  <div key={index} className={`p-3 rounded-xl border ${alert.severity === 'critical' ? 'bg-rose-500/20 border-rose-500/50' : 'bg-slate-800/40 border-slate-800/50'}`}>
-                    <p className="text-sm font-medium text-white">{alert.title}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">{alert.message}</p>
-                  </div>
-                ))}
-              </div>
+          <div className="card-body space-y-2.5">
+            {alertsList.length > 0 ? (
+              alertsList.map((alert: any, index: number) => (
+                <div
+                  key={alert.id || index}
+                  className={`p-3 rounded-lg border ${
+                    alert.severity === 'critical'
+                      ? 'bg-rose-500/10 border-rose-500/30'
+                      : 'bg-[#0D1016] border-white/[0.06]'
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-white">{alert.title}</p>
+                  <p className="text-xs text-zinc-400 mt-0.5">{alert.message}</p>
+                </div>
+              ))
             ) : (
-              <div className="flex flex-col items-center justify-center py-4 text-center">
-                <CheckCircle2 className="w-8 h-8 text-slate-500 mb-2" />
-                <p className="text-sm text-slate-400">All clear — no security alerts detected.</p>
+              <div className="flex flex-col items-center justify-center py-6 text-center">
+                <CheckCircle2 className="w-7 h-7 text-emerald-500 mb-2" />
+                <p className="text-xs text-zinc-400">All clear — no security alerts detected.</p>
               </div>
             )}
           </div>
@@ -92,37 +120,54 @@ export function Security() {
       </div>
 
       {/* Trusted Devices */}
-      <div className="card rounded-xl border border-slate-800/60 shadow-card-glow">
-        <div className="card-header border-b border-slate-800/50 px-5 py-4">
-          <h3 className="text-lg font-medium text-white flex items-center gap-2">
-            <Lock className="w-4 h-4 text-sky-400 fill-sky-400" /> Trusted Devices
+      <div className="card">
+        <div className="card-header">
+          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+            <Lock className="w-4 h-4 text-zinc-400" /> Trusted Devices
           </h3>
+          <span className="text-xs font-mono text-zinc-500">{devicesList.length} devices</span>
         </div>
-        <div className="card-body px-5 py-3">
-          <div className="table-container overflow-x-auto rounded-xl bg-[#121620]/50">
-            <table className="table text-xs text-slate-300">
-              <thead className="border-b border-slate-800/50 bg-[#121620]/60">
-                <tr>
-                  <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Device</th>
-                  <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Type</th>
-                  <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Last Used</th>
-                  <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {trustedDevices?.map((device: any, index: number) => (
-                  <tr key={index}>
-                    <td className="font-medium px-4 py-3 text-slate-100">{device.device_fingerprint}</td>
-                    <td className="px-4 py-3 text-slate-400">{device.device_type}</td>
-                    <td className="px-4 py-3 text-slate-400 font-mono">{device.last_used_at ? new Date(device.last_used_at).toLocaleDateString() : 'Never'}</td>
-                    <td>
-                      <button className="text-xs text-sky-400 hover:underline">Revoke</button>
-                    </td>
+        <div className="p-0">
+          {devicesList.length > 0 ? (
+            <div className="table-container rounded-none border-0">
+              <table className="table text-xs">
+                <thead>
+                  <tr>
+                    <th>Device</th>
+                    <th>Type</th>
+                    <th>Last Used</th>
+                    <th className="text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {devicesList.map((device: any, index: number) => (
+                    <tr key={device.id || index}>
+                      <td className="font-mono text-zinc-200">{device.device_fingerprint}</td>
+                      <td className="text-zinc-400">{device.device_type}</td>
+                      <td className="text-zinc-400 font-mono">
+                        {device.last_used_at
+                          ? new Date(device.last_used_at).toLocaleDateString('en-IN')
+                          : 'Never'}
+                      </td>
+                      <td className="text-right">
+                        <button
+                          onClick={() => revokeDeviceMutation.mutate(device.id)}
+                          disabled={revokeDeviceMutation.isPending}
+                          className="text-xs text-rose-400 hover:underline disabled:opacity-50"
+                        >
+                          Revoke
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="py-8 text-center text-xs text-zinc-500">
+              No registered trusted devices yet.
+            </p>
+          )}
         </div>
       </div>
     </div>

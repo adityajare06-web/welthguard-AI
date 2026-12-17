@@ -21,7 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Uuid as UUID
 import uuid
 
-from app.core.database import Base
+from app.core.database import Base, BaseModelMixin
 
 
 class TransactionType(str, enum.Enum):
@@ -175,8 +175,12 @@ class Account(Base):
     )
 
 
-class Transaction(Base):
+class Transaction(Base, BaseModelMixin):
     """Financial transaction model."""
+
+    @property
+    def notes(self) -> Optional[str]:
+        return self.encrypted_notes
 
     __tablename__ = "transactions"
 

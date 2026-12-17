@@ -1,6 +1,6 @@
 """Net Worth API routes."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
 from uuid import UUID
@@ -48,7 +48,7 @@ async def list_networth_snapshots(
     """List net worth snapshots."""
     query = select(NetWorthSnapshot).where(
         NetWorthSnapshot.user_id == current_user.id
-    ).order_by(desc(NetWorthSnapshot.snapshot_date))
+    ).order_by(desc(NetWorthSnapshot.calculated_at))
 
     from sqlalchemy import func
     count_query = select(func.count()).select_from(query.subquery())
@@ -74,7 +74,7 @@ async def get_latest_networth(
     result = await db.execute(
         select(NetWorthSnapshot)
         .where(NetWorthSnapshot.user_id == current_user.id)
-        .order_by(desc(NetWorthSnapshot.snapshot_date))
+        .order_by(desc(NetWorthSnapshot.calculated_at))
         .limit(1)
     )
     snapshot = result.scalar_one_or_none()
@@ -89,26 +89,18 @@ async def get_networth_breakdown(
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Get detailed net worth breakdown for a date."""
-    if snapshot_date:
-        result = await db.execute(
-            select(NetWorthSnapshot).where(
-                NetWorthSnapshot.user_id == current_user.id,
-                NetWorthSnapshot.snapshot_date == snapshot_date,
-            )
-        )
-        snapshot = result.scalar_one_or_none()
-    else:
-        result = await db.execute(
-            select(NetWorthSnapshot)
-            .where(NetWorthSnapshot.user_id == current_user.id)
-            .order_by(desc(NetWorthSnapshot.snapshot_date))
-            .limit(1)
-        )
-        snapshot = result.scalar_one_or_none()
+    """Get detailed net worth breakdown (live calculation by default)."""
+    if not snapshot_date:
+        return await calculate_networth_breakdown(db, current_user)
 
+    result = await db.execute(
+        select(NetWorthSnapshot)
+        .where(NetWorthSnapshot.user_id == current_user.id)
+        .order_by(desc(NetWorthSnapshot.calculated_at))
+        .limit(1)
+    )
+    snapshot = result.scalar_one_or_none()
     if not snapshot:
-        # Calculate from current assets
         return await calculate_networth_breakdown(db, current_user)
 
     breakdown = snapshot.breakdown_json or {}
@@ -139,7 +131,7 @@ async def calculate_networth_breakdown(db: AsyncSession, current_user: User) -> 
     cash_result = await db.execute(
         select(Account).where(
             Account.user_id == current_user.id,
-            Account.type.in_([AccountType.CHECKING, AccountType.SAVINGS, AccountType.CASH]),
+            Account.type.in_([AccountType.SAVINGS, AccountType.CURRENT, AccountType.SALARY]),
         )
     )
     cash_accounts = cash_result.scalars().all()
@@ -172,7 +164,7 @@ async def calculate_networth_breakdown(db: AsyncSession, current_user: User) -> 
     other_result = await db.execute(
         select(Account).where(
             Account.user_id == current_user.id,
-            Account.type.not_in([AccountType.CHECKING, AccountType.SAVINGS, AccountType.CASH]),
+            Account.type.not_in([AccountType.SAVINGS, AccountType.CURRENT, AccountType.SALARY]),
         )
     )
     other_accounts = other_result.scalars().all()
@@ -266,7 +258,7 @@ async def list_properties(
         select(Property).where(Property.user_id == current_user.id).order_by(Property.name)
     )
     properties = result.scalars().all()
-    return [p.to_dict() for p in properties]
+    return [PropertyResponse.model_validate(p) for p in properties]
 
 
 @router.post("/properties", response_model=PropertyResponse, status_code=status.HTTP_201_CREATED)
@@ -276,29 +268,32 @@ async def create_property(
     current_user: User = Depends(get_current_user),
 ):
     """Add a property."""
+    now = datetime.now(timezone.utc)
+    purchase_dt = datetime.combine(property_data.purchase_date, datetime.min.time(), tzinfo=timezone.utc)
     property_obj = Property(
         user_id=current_user.id,
         name=property_data.name,
-        property_type=property_data.property_type,
+        type=property_data.property_type,
         address=property_data.address,
         city=property_data.city,
         state=property_data.state,
         country=property_data.country,
         pincode=property_data.pincode,
-        purchase_date=property_data.purchase_date,
-        purchase_value=property_data.purchase_value,
+        purchase_date=purchase_dt,
+        purchase_price=property_data.purchase_value,
         current_value=property_data.current_value,
+        valuation_date=now,
         ownership_percentage=property_data.ownership_percentage or Decimal("100"),
-        rental_income=property_data.rental_income,
+        monthly_rent=property_data.rental_income,
         loan_outstanding=property_data.loan_outstanding,
         loan_interest_rate=property_data.loan_interest_rate,
         loan_emi=property_data.loan_emi,
-        documents=property_data.documents,
+        has_loan=bool(property_data.loan_outstanding and property_data.loan_outstanding > 0),
     )
     db.add(property_obj)
     await db.commit()
     await db.refresh(property_obj)
-    return property_obj.to_dict()
+    return PropertyResponse.model_validate(property_obj)
 
 
 @router.put("/properties/{property_id}", response_model=PropertyResponse)
@@ -348,7 +343,7 @@ async def list_crypto_wallets(
         select(CryptoWallet).where(CryptoWallet.user_id == current_user.id).order_by(CryptoWallet.name)
     )
     wallets = result.scalars().all()
-    return [w.to_dict() for w in wallets]
+    return [CryptoWalletResponse.model_validate(w) for w in wallets]
 
 
 @router.post("/crypto-wallets", response_model=CryptoWalletResponse, status_code=status.HTTP_201_CREATED)
@@ -361,19 +356,20 @@ async def create_crypto_wallet(
     wallet = CryptoWallet(
         user_id=current_user.id,
         name=wallet_data.name,
-        wallet_type=wallet_data.wallet_type,
+        type=wallet_data.wallet_type,
         address=wallet_data.address,
         blockchain=wallet_data.blockchain,
         balance=wallet_data.balance or Decimal("0"),
-        tokens=wallet_data.tokens or {},
+        balance_usd=wallet_data.balance_usd or Decimal("0"),
+        tokens=[],
         exchange_name=wallet_data.exchange_name,
-        encrypted_api_key=wallet_data.encrypted_api_key,
-        encrypted_api_secret=wallet_data.encrypted_api_secret,
+        api_key_encrypted=wallet_data.encrypted_api_key,
+        api_secret_encrypted=wallet_data.encrypted_api_secret,
     )
     db.add(wallet)
     await db.commit()
     await db.refresh(wallet)
-    return wallet.to_dict()
+    return CryptoWalletResponse.model_validate(wallet)
 
 
 @router.put("/crypto-wallets/{wallet_id}", response_model=CryptoWalletResponse)
@@ -423,7 +419,7 @@ async def list_debts(
         select(Debt).where(Debt.user_id == current_user.id).order_by(Debt.name)
     )
     debts = result.scalars().all()
-    return [d.to_dict() for d in debts]
+    return [DebtResponse.model_validate(d) for d in debts]
 
 
 @router.post("/debts", response_model=DebtResponse, status_code=status.HTTP_201_CREATED)
@@ -433,25 +429,27 @@ async def create_debt(
     current_user: User = Depends(get_current_user),
 ):
     """Add a debt."""
+    start_dt = datetime.combine(debt_data.start_date, datetime.min.time(), tzinfo=timezone.utc)
+    end_dt = datetime.combine(debt_data.end_date, datetime.min.time(), tzinfo=timezone.utc) if debt_data.end_date else None
     debt = Debt(
         user_id=current_user.id,
         name=debt_data.name,
-        debt_type=debt_data.debt_type,
-        principal_amount=debt_data.principal_amount,
+        type=debt_data.debt_type,
+        principal_amount=debt_data.principal_amount or debt_data.outstanding_amount,
         outstanding_amount=debt_data.outstanding_amount,
-        interest_rate=debt_data.interest_rate,
+        interest_rate=debt_data.interest_rate if debt_data.interest_rate is not None else Decimal("0"),
         emi_amount=debt_data.emi_amount,
         emi_date=debt_data.emi_date,
-        start_date=debt_data.start_date,
-        end_date=debt_data.end_date,
-        lender=debt_data.lender,
-        collateral=debt_data.collateral,
+        start_date=start_dt,
+        end_date=end_dt,
+        lender=debt_data.lender or "Bank / Lender",
+        collateral_description=debt_data.collateral,
         is_active=True,
     )
     db.add(debt)
     await db.commit()
     await db.refresh(debt)
-    return debt.to_dict()
+    return DebtResponse.model_validate(debt)
 
 
 @router.put("/debts/{debt_id}", response_model=DebtResponse)

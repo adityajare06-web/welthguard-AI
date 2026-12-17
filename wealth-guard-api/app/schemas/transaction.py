@@ -16,7 +16,7 @@ from app.models.transaction import (
 
 class TransactionCreate(BaseModel):
     """Create transaction request."""
-    account_id: UUID
+    account_id: Optional[UUID] = None
     type: TransactionType
     category: TransactionCategory
     amount: Decimal = Field(..., gt=0, max_digits=15, decimal_places=2)

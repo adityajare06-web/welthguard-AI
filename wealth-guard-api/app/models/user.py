@@ -226,7 +226,7 @@ class User(Base, BaseModelMixin):
     )
 
 
-class UserDevice(Base):
+class UserDevice(Base, BaseModelMixin):
     """User trusted devices."""
 
     __tablename__ = "user_devices"

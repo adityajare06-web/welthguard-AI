@@ -3,19 +3,50 @@ import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { LoadingSpinner } from '@components/common/LoadingSpinner'
 import { api } from '@services/api'
+import { AlertCircle, CheckCircle2, Plus, Trash2, Building2, Coins, CreditCard } from 'lucide-react'
+
+function extractErr(err: any, fallback: string): string {
+  const detail = err?.response?.data?.detail
+  if (Array.isArray(detail)) {
+    return detail.map((d: any) => d?.msg || String(d)).join(', ')
+  }
+  return detail || err?.response?.data?.error?.message || fallback
+}
 
 export function NetWorth() {
   const { user } = useAuth()
   const [activeForm, setActiveForm] = useState<'property' | 'crypto' | 'debt' | null>(null)
 
-  // Form states
-  const [propForm, setPropForm] = useState({ name: '', type: 'residential', city: 'Mumbai', state: 'Maharashtra', purchase_value: '', current_value: '' })
-  const [cryptoForm, setCryptoForm] = useState({ name: '', type: 'hot_wallet', blockchain: 'bitcoin', balance: '', balance_usd: '' })
-  const [debtForm, setDebtForm] = useState({ name: '', type: 'home_loan', outstanding_amount: '', interest_rate: '', emi_amount: '' })
+  const [propForm, setPropForm] = useState({
+    name: '',
+    property_type: 'residential',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    pincode: '400001',
+    purchase_date: new Date().toISOString().split('T')[0],
+    purchase_value: '',
+    current_value: '',
+  })
+  const [cryptoForm, setCryptoForm] = useState({
+    name: '',
+    wallet_type: 'hot_wallet',
+    address: '',
+    blockchain: 'bitcoin',
+    balance: '',
+    balance_usd: '',
+  })
+  const [debtForm, setDebtForm] = useState({
+    name: '',
+    debt_type: 'home_loan',
+    outstanding_amount: '',
+    interest_rate: '',
+    emi_amount: '',
+    start_date: new Date().toISOString().split('T')[0],
+  })
 
   const [msg, setMsg] = useState('')
+  const [errMsg, setErrMsg] = useState('')
 
-  // Queries
   const { data: netWorth, isLoading: netWorthLoading, refetch: refetchNetWorth } = useQuery({
     queryKey: ['networth', user?.id],
     queryFn: () => api.getNetWorth(),
@@ -40,14 +71,28 @@ export function NetWorth() {
     enabled: !!user,
   })
 
-  // Mutations
   const addPropertyMut = useMutation({
     mutationFn: (data: any) => api.createProperty(data),
     onSuccess: () => {
       refetchProperties()
       refetchNetWorth()
       setActiveForm(null)
-      setMsg('Property added!')
+      setPropForm({
+        name: '',
+        property_type: 'residential',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400001',
+        purchase_date: new Date().toISOString().split('T')[0],
+        purchase_value: '',
+        current_value: '',
+      })
+      setErrMsg('')
+      setMsg('Property asset added.')
+    },
+    onError: (err: any) => {
+      setMsg('')
+      setErrMsg(extractErr(err, 'Failed to add property asset.'))
     },
   })
 
@@ -57,7 +102,20 @@ export function NetWorth() {
       refetchCrypto()
       refetchNetWorth()
       setActiveForm(null)
-      setMsg('Crypto wallet added!')
+      setCryptoForm({
+        name: '',
+        wallet_type: 'hot_wallet',
+        address: '',
+        blockchain: 'bitcoin',
+        balance: '',
+        balance_usd: '',
+      })
+      setErrMsg('')
+      setMsg('Crypto wallet added.')
+    },
+    onError: (err: any) => {
+      setMsg('')
+      setErrMsg(extractErr(err, 'Failed to add crypto wallet.'))
     },
   })
 
@@ -67,7 +125,20 @@ export function NetWorth() {
       refetchDebts()
       refetchNetWorth()
       setActiveForm(null)
-      setMsg('Debt liability added!')
+      setDebtForm({
+        name: '',
+        debt_type: 'home_loan',
+        outstanding_amount: '',
+        interest_rate: '',
+        emi_amount: '',
+        start_date: new Date().toISOString().split('T')[0],
+      })
+      setErrMsg('')
+      setMsg('Debt liability added.')
+    },
+    onError: (err: any) => {
+      setMsg('')
+      setErrMsg(extractErr(err, 'Failed to add debt liability.'))
     },
   })
 
@@ -86,56 +157,55 @@ export function NetWorth() {
     onSuccess: () => { refetchDebts(); refetchNetWorth() },
   })
 
-  const isLoading = netWorthLoading || propertiesLoading || cryptoLoading || debtsLoading
-
-  if (isLoading) {
+  if (netWorthLoading || propertiesLoading || cryptoLoading || debtsLoading) {
     return <LoadingSpinner fullScreen />
   }
 
+  const propList: any[] = Array.isArray(properties) ? properties : []
+  const cryptoList: any[] = Array.isArray(cryptoWallets) ? cryptoWallets : []
+  const debtList: any[] = Array.isArray(debts) ? debts : []
+
   const summary = {
-    total_assets: netWorth?.total_assets || 0,
-    total_liabilities: netWorth?.total_liabilities || 0,
-    net_worth: netWorth?.net_worth || 0,
+    total_assets: Number(netWorth?.total_assets || 0),
+    total_liabilities: Number(netWorth?.total_liabilities || 0),
+    net_worth: Number(netWorth?.net_worth || 0),
   }
 
   return (
-    <div className="space-y-6 bg-[#090B10]">
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-semibold tracking-tight text-white">Net Worth</h2>
+        <p className="text-sm text-zinc-400 mt-0.5">
+          Track real estate, digital assets, and liabilities in one balance sheet.
+        </p>
+      </div>
+
+      {errMsg && (
+        <div className="p-3.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 text-sm flex items-center gap-2.5">
+          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{errMsg}</span>
+        </div>
+      )}
       {msg && (
-        <div className="p-3 rounded-xl rounded-ltr-none border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-xs flex items-center gap-3 animate-fade-in">
-          <span className="font-medium">{msg}</span>
+        <div className="p-3.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-sm flex items-center gap-2.5">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{msg}</span>
         </div>
       )}
 
       {/* Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="card rounded-xl border border-slate-800/60 shadow-card-glow">
-          <div className="card-header border-b border-slate-800/50 px-5 py-4">
-            <h3 className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Total Assets</h3>
-          </div>
-          <div className="card-body px-5 py-3">
-            <p className="stat-value text-emerald-400 font-black">{summary.total_assets.toLocaleString()}</p>
-            <p className="text-xs text-gray-500 font-mono">₹</p>
-          </div>
+        <div className="card p-5 space-y-1.5">
+          <span className="text-xs font-medium text-zinc-400">Total Assets</span>
+          <p className="stat-value text-emerald-400">₹{summary.total_assets.toLocaleString('en-IN')}</p>
         </div>
-
-        <div className="card rounded-xl border border-slate-800/60 shadow-card-glow">
-          <div className="card-header border-b border-slate-800/50 px-5 py-4">
-            <h3 className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Total Liabilities</h3>
-          </div>
-          <div className="card-body px-5 py-3">
-            <p className="stat-value text-rose-400 font-black">{summary.total_liabilities.toLocaleString()}</p>
-            <p className="text-xs text-gray-500 font-mono">₹</p>
-          </div>
+        <div className="card p-5 space-y-1.5">
+          <span className="text-xs font-medium text-zinc-400">Total Liabilities</span>
+          <p className="stat-value text-rose-400">₹{summary.total_liabilities.toLocaleString('en-IN')}</p>
         </div>
-
-        <div className="card rounded-xl border border-slate-800/60 shadow-card-glow">
-          <div className="card-header border-b border-slate-800/50 px-5 py-4">
-            <h3 className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Total Net Worth</h3>
-          </div>
-          <div className="card-body px-5 py-3">
-            <p className="stat-value text-primary-600 font-black">{summary.net_worth.toLocaleString()}</p>
-            <p className="text-xs text-gray-500 font-mono">₹</p>
-          </div>
+        <div className="card p-5 space-y-1.5">
+          <span className="text-xs font-medium text-zinc-400">Net Worth</span>
+          <p className="stat-value text-white">₹{summary.net_worth.toLocaleString('en-IN')}</p>
         </div>
       </div>
 
@@ -143,71 +213,124 @@ export function NetWorth() {
       <div className="flex gap-3 flex-wrap">
         <button
           onClick={() => setActiveForm(activeForm === 'property' ? null : 'property')}
-          className="btn btn-primary rounded-xl py-2.5 px-5 flex items-center gap-2 text-sm font-semibold group"
+          className="btn-primary text-xs py-2 px-4"
         >
-          <span className="text-sky-400">+</span> Add Property Asset
+          <Plus className="w-3.5 h-3.5" />
+          <span>Add Property</span>
         </button>
         <button
           onClick={() => setActiveForm(activeForm === 'crypto' ? null : 'crypto')}
-          className="btn btn-outline rounded-xl py-2.5 px-5 flex items-center gap-2 text-sm font-semibold group text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 hover:border-emerald-500/50"
+          className="btn-secondary text-xs py-2 px-4"
         >
-          <span className="text-emerald-400">+</span> Add Crypto Wallet
+          <Plus className="w-3.5 h-3.5 text-emerald-400" />
+          <span>Add Crypto Wallet</span>
         </button>
         <button
           onClick={() => setActiveForm(activeForm === 'debt' ? null : 'debt')}
-          className="btn btn-outline rounded-xl py-2.5 px-5 flex items-center gap-2 text-sm font-semibold group text-rose-400 border-rose-500/30 hover:bg-rose-500/10 hover:border-rose-500/50"
+          className="btn-secondary text-xs py-2 px-4"
         >
-          <span className="text-rose-400">+</span> Add Debt / Loan
+          <Plus className="w-3.5 h-3.5 text-rose-400" />
+          <span>Add Debt / Loan</span>
         </button>
       </div>
 
       {/* Add Property Form */}
       {activeForm === 'property' && (
-        <div className="card rounded-xl border border-slate-800/60 shadow-card-glow">
-          <div className="card-header border-b border-slate-800/50 px-5 py-3">
-            <h3 className="text-lg font-medium text-white flex items-center gap-2">
-              <span className="text-sky-400">🏠</span> Add Property Asset
+        <div className="card">
+          <div className="card-header">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-zinc-400" /> Add Property Asset
             </h3>
           </div>
-          <div className="card-body p-4">
-            <form onSubmit={(e) => {
-              e.preventDefault()
-              addPropertyMut.mutate({
-                name: propForm.name,
-                type: propForm.type,
-                address: propForm.city,
-                city: propForm.city,
-                state: propForm.state,
-                purchase_value: parseFloat(propForm.purchase_value || '0'),
-                current_value: parseFloat(propForm.current_value || '0'),
-                has_loan: false,
-              })
-            }} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="card-body">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                addPropertyMut.mutate({
+                  name: propForm.name,
+                  property_type: propForm.property_type,
+                  address: propForm.city,
+                  city: propForm.city,
+                  state: propForm.state,
+                  pincode: propForm.pincode || '400001',
+                  purchase_date: propForm.purchase_date,
+                  purchase_value: parseFloat(propForm.purchase_value || '0'),
+                  current_value: parseFloat(propForm.current_value || '0'),
+                })
+              }}
+              className="space-y-4"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Property Name</label>
-                  <input className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" placeholder="e.g. 2BHK Apartment" value={propForm.name} onChange={(e) => setPropForm({ ...propForm, name: e.target.value })} required />
+                  <label className="text-xs text-zinc-400 block mb-1.5">Property Name</label>
+                  <input
+                    className="input"
+                    placeholder="e.g. 2BHK Apartment"
+                    value={propForm.name}
+                    onChange={(e) => setPropForm({ ...propForm, name: e.target.value })}
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Type</label>
-                  <select className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" value={propForm.type} onChange={(e) => setPropForm({ ...propForm, type: e.target.value })}>
+                  <label className="text-xs text-zinc-400 block mb-1.5">Type</label>
+                  <select
+                    className="input"
+                    value={propForm.property_type}
+                    onChange={(e) => setPropForm({ ...propForm, property_type: e.target.value })}
+                  >
                     <option value="residential">Residential</option>
                     <option value="commercial">Commercial</option>
                     <option value="land">Land</option>
                   </select>
                 </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Purchase Value (₹)</label>
-                  <input className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" type="number" placeholder="5000000" value={propForm.purchase_value} onChange={(e) => setPropForm({ ...propForm, purchase_value: e.target.value })} required />
+                  <label className="text-xs text-zinc-400 block mb-1.5">City</label>
+                  <input
+                    className="input"
+                    placeholder="Mumbai"
+                    value={propForm.city}
+                    onChange={(e) => setPropForm({ ...propForm, city: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1.5">Purchase Value (₹)</label>
+                  <input
+                    className="input font-mono"
+                    type="number"
+                    min="1"
+                    placeholder="5000000"
+                    value={propForm.purchase_value}
+                    onChange={(e) => setPropForm({ ...propForm, purchase_value: e.target.value })}
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Current Market Value (₹)</label>
-                  <input className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" type="number" placeholder="6500000" value={propForm.current_value} onChange={(e) => setPropForm({ ...propForm, current_value: e.target.value })} required />
+                  <label className="text-xs text-zinc-400 block mb-1.5">Current Market Value (₹)</label>
+                  <input
+                    className="input font-mono"
+                    type="number"
+                    min="1"
+                    placeholder="6500000"
+                    value={propForm.current_value}
+                    onChange={(e) => setPropForm({ ...propForm, current_value: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1.5">Purchase Date</label>
+                  <input
+                    className="input font-mono"
+                    type="date"
+                    value={propForm.purchase_date}
+                    onChange={(e) => setPropForm({ ...propForm, purchase_date: e.target.value })}
+                    required
+                  />
                 </div>
               </div>
-              <button type="submit" className="btn btn-primary rounded-xl py-2.5 w-full flex items-center justify-center disabled:opacity-50" disabled={addPropertyMut.isPending}>
+              <button type="submit" className="btn-primary w-full" disabled={addPropertyMut.isPending}>
                 {addPropertyMut.isPending ? 'Saving...' : 'Save Property'}
               </button>
             </form>
@@ -217,49 +340,89 @@ export function NetWorth() {
 
       {/* Add Crypto Form */}
       {activeForm === 'crypto' && (
-        <div className="card rounded-xl border border-slate-800/60 shadow-card-glow">
-          <div className="card-header border-b border-slate-800/50 px-5 py-3">
-            <h3 className="text-lg font-medium text-white flex items-center gap-2">
-              <span className="text-emerald-400">₿</span> Add Crypto Wallet
+        <div className="card">
+          <div className="card-header">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Coins className="w-4 h-4 text-emerald-400" /> Add Crypto Wallet
             </h3>
           </div>
-          <div className="card-body p-4">
-            <form onSubmit={(e) => {
-              e.preventDefault()
-              addCryptoMut.mutate({
-                name: cryptoForm.name,
-                type: cryptoForm.type,
-                blockchain: cryptoForm.blockchain,
-                balance: parseFloat(cryptoForm.balance || '0'),
-                balance_usd: parseFloat(cryptoForm.balance_usd || '0'),
-              })
-            }} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="card-body">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                addCryptoMut.mutate({
+                  name: cryptoForm.name,
+                  wallet_type: cryptoForm.wallet_type,
+                  address: cryptoForm.address.trim() || `wallet_${Date.now()}`,
+                  blockchain: cryptoForm.blockchain,
+                  balance: parseFloat(cryptoForm.balance || '0'),
+                  balance_usd: parseFloat(cryptoForm.balance_usd || '0'),
+                })
+              }}
+              className="space-y-4"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Wallet Name</label>
-                  <input className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" placeholder="e.g. Ledger Cold Wallet" value={cryptoForm.name} onChange={(e) => setCryptoForm({ ...cryptoForm, name: e.target.value })} required />
+                  <label className="text-xs text-zinc-400 block mb-1.5">Wallet Name</label>
+                  <input
+                    className="input"
+                    placeholder="e.g. Ledger Cold Wallet"
+                    value={cryptoForm.name}
+                    onChange={(e) => setCryptoForm({ ...cryptoForm, name: e.target.value })}
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Blockchain</label>
-                  <select className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" value={cryptoForm.blockchain} onChange={(e) => setCryptoForm({ ...cryptoForm, blockchain: e.target.value })}>
+                  <label className="text-xs text-zinc-400 block mb-1.5">Blockchain</label>
+                  <select
+                    className="input"
+                    value={cryptoForm.blockchain}
+                    onChange={(e) => setCryptoForm({ ...cryptoForm, blockchain: e.target.value })}
+                  >
                     <option value="bitcoin">Bitcoin (BTC)</option>
                     <option value="ethereum">Ethereum (ETH)</option>
                     <option value="solana">Solana (SOL)</option>
                     <option value="polygon">Polygon (MATIC)</option>
                   </select>
                 </div>
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1.5">Wallet Address</label>
+                  <input
+                    className="input font-mono"
+                    placeholder="0x... or bc1..."
+                    value={cryptoForm.address}
+                    onChange={(e) => setCryptoForm({ ...cryptoForm, address: e.target.value })}
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Coin Balance</label>
-                  <input className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" type="number" step="0.0001" placeholder="0.5" value={cryptoForm.balance} onChange={(e) => setCryptoForm({ ...cryptoForm, balance: e.target.value })} required />
+                  <label className="text-xs text-zinc-400 block mb-1.5">Coin Balance</label>
+                  <input
+                    className="input font-mono"
+                    type="number"
+                    step="0.0001"
+                    min="0"
+                    placeholder="0.5"
+                    value={cryptoForm.balance}
+                    onChange={(e) => setCryptoForm({ ...cryptoForm, balance: e.target.value })}
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Value in USD ($)</label>
-                  <input className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" type="number" placeholder="30000" value={cryptoForm.balance_usd} onChange={(e) => setCryptoForm({ ...cryptoForm, balance_usd: e.target.value })} required />
+                  <label className="text-xs text-zinc-400 block mb-1.5">Value in USD ($)</label>
+                  <input
+                    className="input font-mono"
+                    type="number"
+                    min="0"
+                    placeholder="30000"
+                    value={cryptoForm.balance_usd}
+                    onChange={(e) => setCryptoForm({ ...cryptoForm, balance_usd: e.target.value })}
+                    required
+                  />
                 </div>
               </div>
-              <button type="submit" className="btn btn-outline rounded-xl py-2.5 w-full flex items-center justify-center text-emerald-400 border-emerald-500/30 disabled:opacity-50 hover:bg-emerald-500/10" disabled={addCryptoMut.isPending}>
+              <button type="submit" className="btn-primary w-full" disabled={addCryptoMut.isPending}>
                 {addCryptoMut.isPending ? 'Saving...' : 'Save Crypto Wallet'}
               </button>
             </form>
@@ -269,32 +432,47 @@ export function NetWorth() {
 
       {/* Add Debt Form */}
       {activeForm === 'debt' && (
-        <div className="card rounded-xl border border-slate-800/60 shadow-card-glow">
-          <div className="card-header border-b border-slate-800/50 px-5 py-3">
-            <h3 className="text-lg font-medium text-white flex items-center gap-2">
-              <span className="text-rose-400">📉</span> Add Debt / Liability
+        <div className="card">
+          <div className="card-header">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-rose-400" /> Add Debt / Liability
             </h3>
           </div>
-          <div className="card-body p-4">
-            <form onSubmit={(e) => {
-              e.preventDefault()
-              addDebtMut.mutate({
-                name: debtForm.name,
-                type: debtForm.type,
-                outstanding_amount: parseFloat(debtForm.outstanding_amount || '0'),
-                interest_rate: parseFloat(debtForm.interest_rate || '0'),
-                emi_amount: parseFloat(debtForm.emi_amount || '0'),
-                currency: 'INR',
-              })
-            }} className="space-y-4">
+          <div className="card-body">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                const outstanding = parseFloat(debtForm.outstanding_amount || '0')
+                addDebtMut.mutate({
+                  name: debtForm.name,
+                  debt_type: debtForm.debt_type,
+                  principal_amount: outstanding,
+                  outstanding_amount: outstanding,
+                  interest_rate: parseFloat(debtForm.interest_rate || '0'),
+                  emi_amount: parseFloat(debtForm.emi_amount || '0'),
+                  start_date: debtForm.start_date,
+                })
+              }}
+              className="space-y-4"
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Debt / Loan Name</label>
-                  <input className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" placeholder="e.g. HDFC Home Loan" value={debtForm.name} onChange={(e) => setDebtForm({ ...debtForm, name: e.target.value })} required />
+                  <label className="text-xs text-zinc-400 block mb-1.5">Debt / Loan Name</label>
+                  <input
+                    className="input"
+                    placeholder="e.g. HDFC Home Loan"
+                    value={debtForm.name}
+                    onChange={(e) => setDebtForm({ ...debtForm, name: e.target.value })}
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Type</label>
-                  <select className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" value={debtForm.type} onChange={(e) => setDebtForm({ ...debtForm, type: e.target.value })}>
+                  <label className="text-xs text-zinc-400 block mb-1.5">Type</label>
+                  <select
+                    className="input"
+                    value={debtForm.debt_type}
+                    onChange={(e) => setDebtForm({ ...debtForm, debt_type: e.target.value })}
+                  >
                     <option value="home_loan">Home Loan</option>
                     <option value="personal_loan">Personal Loan</option>
                     <option value="vehicle_loan">Vehicle Loan</option>
@@ -304,19 +482,42 @@ export function NetWorth() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Outstanding Principal (₹)</label>
-                  <input className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" type="number" placeholder="2500000" value={debtForm.outstanding_amount} onChange={(e) => setDebtForm({ ...debtForm, outstanding_amount: e.target.value })} required />
+                  <label className="text-xs text-zinc-400 block mb-1.5">Outstanding Principal (₹)</label>
+                  <input
+                    className="input font-mono"
+                    type="number"
+                    min="1"
+                    placeholder="2500000"
+                    value={debtForm.outstanding_amount}
+                    onChange={(e) => setDebtForm({ ...debtForm, outstanding_amount: e.target.value })}
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Interest Rate (%)</label>
-                  <input className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" type="number" step="0.1" placeholder="8.5" value={debtForm.interest_rate} onChange={(e) => setDebtForm({ ...debtForm, interest_rate: e.target.value })} />
+                  <label className="text-xs text-zinc-400 block mb-1.5">Interest Rate (%)</label>
+                  <input
+                    className="input font-mono"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    placeholder="8.5"
+                    value={debtForm.interest_rate}
+                    onChange={(e) => setDebtForm({ ...debtForm, interest_rate: e.target.value })}
+                  />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400 block mb-1">Monthly EMI (₹)</label>
-                  <input className="input w-full mt-1 rounded-xl border border-slate-800 bg-[#0A0D14] text-slate-100 placeholder-slate-500" type="number" placeholder="22000" value={debtForm.emi_amount} onChange={(e) => setDebtForm({ ...debtForm, emi_amount: e.target.value })} />
+                  <label className="text-xs text-zinc-400 block mb-1.5">Monthly EMI (₹)</label>
+                  <input
+                    className="input font-mono"
+                    type="number"
+                    min="0"
+                    placeholder="22000"
+                    value={debtForm.emi_amount}
+                    onChange={(e) => setDebtForm({ ...debtForm, emi_amount: e.target.value })}
+                  />
                 </div>
               </div>
-              <button type="submit" className="btn btn-outline rounded-xl py-2.5 w-full flex items-center justify-center text-rose-400 border-rose-500/30 disabled:opacity-50 hover:bg-rose-500/10" disabled={addDebtMut.isPending}>
+              <button type="submit" className="btn-primary w-full" disabled={addDebtMut.isPending}>
                 {addDebtMut.isPending ? 'Saving...' : 'Save Liability'}
               </button>
             </form>
@@ -325,32 +526,40 @@ export function NetWorth() {
       )}
 
       {/* Properties Table */}
-      <div className="card rounded-xl border border-slate-800/60">
-        <div className="card-header border-b border-slate-800/50 px-5 py-4">
-          <h3 className="text-lg font-medium text-white">Properties</h3>
+      <div className="card">
+        <div className="card-header">
+          <h3 className="text-sm font-semibold text-white">Properties</h3>
+          <span className="text-xs font-mono text-zinc-500">{propList.length} assets</span>
         </div>
-        <div className="card-body p-4 pt-0">
-          {properties && properties.length > 0 ? (
-            <div className="table-container overflow-x-auto rounded-xl bg-[#121620]/50">
+        <div className="p-0">
+          {propList.length > 0 ? (
+            <div className="table-container rounded-none border-0">
               <table className="table text-xs">
-                <thead className="border-b border-slate-800/50 bg-[#121620]/60">
+                <thead>
                   <tr>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Property Name</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Type</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Location</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Current Market Value</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Action</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>City</th>
+                    <th className="text-right">Current Value</th>
+                    <th className="text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {properties.map((p: any, i: number) => (
-                    <tr key={i}>
-                      <td className="font-medium text-slate-100 px-4 py-3">{p.name}</td>
-                      <td><span className="text-[9px] px-2 py-1 rounded font-semibold bg-emerald-500/20 text-emerald-400 uppercase tracking-wider">{p.type}</span></td>
-                      <td className="text-slate-300 px-4 py-3">{p.city || 'India'}</td>
-                      <td className="font-medium text-emerald-400 px-4 py-3 font-mono">₹{p.current_value?.toLocaleString()}</td>
-                      <td>
-                        <button onClick={() => deletePropertyMut.mutate(p.id)} className="text-xs text-sky-400 hover:underline">Delete</button>
+                  {propList.map((p: any) => (
+                    <tr key={p.id}>
+                      <td className="font-medium text-white">{p.name}</td>
+                      <td className="capitalize text-zinc-400">{p.property_type}</td>
+                      <td className="text-zinc-400">{p.city}</td>
+                      <td className="text-right font-mono text-emerald-400 tabular-nums">
+                        ₹{Number(p.current_value || 0).toLocaleString('en-IN')}
+                      </td>
+                      <td className="text-right">
+                        <button
+                          onClick={() => deletePropertyMut.mutate(p.id)}
+                          className="p-1.5 text-zinc-500 hover:text-rose-400 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -358,38 +567,46 @@ export function NetWorth() {
               </table>
             </div>
           ) : (
-            <p className="text-xs text-slate-500 text-center py-4">No properties added yet.</p>
+            <p className="py-8 text-center text-xs text-zinc-500">No properties added yet.</p>
           )}
         </div>
       </div>
 
       {/* Crypto Wallets Table */}
-      <div className="card rounded-xl border border-slate-800/60">
-        <div className="card-header border-b border-slate-800/50 px-5 py-4">
-          <h3 className="text-lg font-medium text-white">Crypto Wallets</h3>
+      <div className="card">
+        <div className="card-header">
+          <h3 className="text-sm font-semibold text-white">Crypto Wallets</h3>
+          <span className="text-xs font-mono text-zinc-500">{cryptoList.length} wallets</span>
         </div>
-        <div className="card-body p-4 pt-0">
-          {cryptoWallets && cryptoWallets.length > 0 ? (
-            <div className="table-container overflow-x-auto rounded-xl bg-[#121620]/50">
+        <div className="p-0">
+          {cryptoList.length > 0 ? (
+            <div className="table-container rounded-none border-0">
               <table className="table text-xs">
-                <thead className="border-b border-slate-800/50 bg-[#121620]/60">
+                <thead>
                   <tr>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Wallet Name</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Blockchain</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Balance</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">USD Value</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Action</th>
+                    <th>Name</th>
+                    <th>Blockchain</th>
+                    <th className="text-right">Balance</th>
+                    <th className="text-right">USD Value</th>
+                    <th className="text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {cryptoWallets.map((c: any, i: number) => (
-                    <tr key={i}>
-                      <td className="font-medium text-slate-100 px-4 py-3">{c.name}</td>
-                      <td><span className="text-[9px] px-2 py-1 rounded font-semibold bg-emerald-500/20 text-emerald-400 uppercase tracking-wider">{c.blockchain}</span></td>
-                      <td className="text-slate-300 px-4 py-3 font-mono">{c.balance}</td>
-                      <td className="font-medium text-emerald-400 px-4 py-3 font-mono">${c.balance_usd?.toLocaleString()}</td>
-                      <td>
-                        <button onClick={() => deleteCryptoMut.mutate(c.id)} className="text-xs text-sky-400 hover:underline">Delete</button>
+                  {cryptoList.map((w: any) => (
+                    <tr key={w.id}>
+                      <td className="font-medium text-white">{w.name}</td>
+                      <td className="capitalize text-zinc-400">{w.blockchain}</td>
+                      <td className="text-right font-mono text-zinc-200 tabular-nums">{w.balance}</td>
+                      <td className="text-right font-mono text-emerald-400 tabular-nums">
+                        ${Number(w.balance_usd || 0).toLocaleString()}
+                      </td>
+                      <td className="text-right">
+                        <button
+                          onClick={() => deleteCryptoMut.mutate(w.id)}
+                          className="p-1.5 text-zinc-500 hover:text-rose-400 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -397,40 +614,48 @@ export function NetWorth() {
               </table>
             </div>
           ) : (
-            <p className="text-xs text-slate-500 text-center py-4">No crypto wallets added yet.</p>
+            <p className="py-8 text-center text-xs text-zinc-500">No crypto wallets added yet.</p>
           )}
         </div>
       </div>
 
       {/* Debts Table */}
-      <div className="card rounded-xl border border-slate-800/60">
-        <div className="card-header border-b border-slate-800/50 px-5 py-4">
-          <h3 className="text-lg font-medium text-white">Debts & Liabilities</h3>
+      <div className="card">
+        <div className="card-header">
+          <h3 className="text-sm font-semibold text-white">Debts &amp; Liabilities</h3>
+          <span className="text-xs font-mono text-zinc-500">{debtList.length} liabilities</span>
         </div>
-        <div className="card-body p-4 pt-0">
-          {debts && debts.length > 0 ? (
-            <div className="table-container overflow-x-auto rounded-xl bg-[#121620]/50">
+        <div className="p-0">
+          {debtList.length > 0 ? (
+            <div className="table-container rounded-none border-0">
               <table className="table text-xs">
-                <thead className="border-b border-slate-800/50 bg-[#121620]/60">
+                <thead>
                   <tr>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Debt Name</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Type</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Outstanding Principal</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Interest Rate</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Monthly EMI</th>
-                    <th className="text-[10px] uppercase tracking-wider px-4 py-3 font-medium text-slate-400">Action</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th className="text-right">Outstanding</th>
+                    <th className="text-right">Rate</th>
+                    <th className="text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {debts.map((d: any, i: number) => (
-                    <tr key={i}>
-                      <td className="font-medium text-slate-100 px-4 py-3">{d.name}</td>
-                      <td><span className="text-[9px] px-2 py-1 rounded font-semibold bg-rose-500/20 text-rose-400 uppercase tracking-wider">{d.type}</span></td>
-                      <td className="font-medium text-rose-400 px-4 py-3 font-mono">₹{d.outstanding_amount?.toLocaleString()}</td>
-                      <td className="text-slate-300 px-4 py-3">{d.interest_rate}%</td>
-                      <td className="text-slate-300 px-4 py-3 font-mono">₹{d.emi_amount?.toLocaleString() || 'N/A'}</td>
-                      <td>
-                        <button onClick={() => deleteDebtMut.mutate(d.id)} className="text-xs text-sky-400 hover:underline">Delete</button>
+                  {debtList.map((d: any) => (
+                    <tr key={d.id}>
+                      <td className="font-medium text-white">{d.name}</td>
+                      <td className="capitalize text-zinc-400">
+                        {String(d.debt_type || '').replace(/_/g, ' ')}
+                      </td>
+                      <td className="text-right font-mono text-rose-400 tabular-nums">
+                        ₹{Number(d.outstanding_amount || 0).toLocaleString('en-IN')}
+                      </td>
+                      <td className="text-right font-mono text-zinc-400">{d.interest_rate}%</td>
+                      <td className="text-right">
+                        <button
+                          onClick={() => deleteDebtMut.mutate(d.id)}
+                          className="p-1.5 text-zinc-500 hover:text-rose-400 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -438,7 +663,7 @@ export function NetWorth() {
               </table>
             </div>
           ) : (
-            <p className="text-xs text-slate-500 text-center py-4">No debts or liabilities added yet.</p>
+            <p className="py-8 text-center text-xs text-zinc-500">No liabilities added yet.</p>
           )}
         </div>
       </div>

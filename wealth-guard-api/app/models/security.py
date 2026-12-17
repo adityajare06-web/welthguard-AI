@@ -19,7 +19,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Uuid as UUID
 import uuid
 
-from app.core.database import Base
+from app.core.database import Base, BaseModelMixin
 from app.models.user import UserDevice as TrustedDevice
 
 
@@ -151,7 +151,7 @@ class AlertType(str, enum.Enum):
     BACKUP_RESTORED = "backup_restored"
 
 
-class AuditLog(Base):
+class AuditLog(Base, BaseModelMixin):
     """Audit log for all user actions."""
 
     __tablename__ = "audit_logs"
@@ -235,7 +235,7 @@ class AuditLog(Base):
     )
 
 
-class SecurityAlert(Base):
+class SecurityAlert(Base, BaseModelMixin):
     """Security alerts for suspicious activities."""
 
     __tablename__ = "security_alerts"
@@ -451,7 +451,7 @@ class ApiKeyStatus(str, enum.Enum):
     EXPIRED = "expired"
 
 
-class ApiKey(Base):
+class ApiKey(Base, BaseModelMixin):
     """API keys for external integrations."""
 
     __tablename__ = "api_keys"

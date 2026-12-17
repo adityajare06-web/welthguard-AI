@@ -79,6 +79,38 @@ async def create_portfolio(
     return portfolio.to_dict()
 
 
+@router.get("/allocation")
+async def get_all_holdings_for_user(
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Get all holdings across user's portfolios for the Portfolio page."""
+    p_result = await db.execute(
+        select(Portfolio).where(Portfolio.user_id == current_user.id)
+    )
+    portfolios = p_result.scalars().all()
+    if not portfolios:
+        return []
+
+    portfolio_ids = [p.id for p in portfolios]
+    h_result = await db.execute(
+        select(Holding).where(Holding.portfolio_id.in_(portfolio_ids))
+    )
+    holdings = h_result.scalars().all()
+
+    items = []
+    for h in holdings:
+        asset = await db.get(Asset, h.asset_id)
+        d = h.to_dict()
+        d["asset_symbol"] = asset.symbol if asset else "ASSET"
+        d["asset_name"] = asset.name if asset else "Unknown Asset"
+        d["asset_type"] = asset.type.value if asset and asset.type else "stock"
+        d["unrealized_pnl"] = float(h.unrealized_pnl or 0)
+        d["unrealized_pnl_pct"] = float(h.unrealized_pnl_pct or 0)
+        items.append(d)
+    return items
+
+
 @router.get("/{portfolio_id}", response_model=PortfolioDetailResponse)
 async def get_portfolio(
     portfolio_id: UUID,
@@ -192,34 +224,124 @@ async def list_holdings(
     return [h.to_dict() for h in holdings]
 
 
+async def _resolve_user_portfolio(
+    portfolio_id: str,
+    db: AsyncSession,
+    current_user: User,
+) -> Portfolio:
+    if portfolio_id == "default":
+        res = await db.execute(
+            select(Portfolio).where(Portfolio.user_id == current_user.id).limit(1)
+        )
+        portfolio = res.scalar_one_or_none()
+        if not portfolio:
+            portfolio = Portfolio(
+                user_id=current_user.id,
+                name="Primary Portfolio",
+                description="Default investment portfolio",
+                is_default=True,
+                target_allocation={},
+            )
+            db.add(portfolio)
+            await db.flush()
+        return portfolio
+    try:
+        pid = UUID(portfolio_id)
+    except ValueError:
+        raise NotFoundError("Portfolio not found")
+    portfolio = await db.get(Portfolio, pid)
+    if not portfolio or portfolio.user_id != current_user.id:
+        raise NotFoundError("Portfolio not found")
+    return portfolio
+
+
 @router.post("/{portfolio_id}/holdings", response_model=HoldingResponse, status_code=status.HTTP_201_CREATED)
 async def create_holding(
-    portfolio_id: UUID,
+    portfolio_id: str,
     holding_data: HoldingCreate,
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
     """Add a holding to portfolio."""
-    portfolio = await db.get(Portfolio, portfolio_id)
-    if not portfolio or portfolio.user_id != current_user.id:
-        raise NotFoundError("Portfolio not found")
+    portfolio = await _resolve_user_portfolio(portfolio_id, db, current_user)
 
-    asset = await db.get(Asset, holding_data.asset_id)
-    if not asset:
-        raise NotFoundError("Asset not found")
+    asset = None
+    if holding_data.asset_id:
+        asset = await db.get(Asset, holding_data.asset_id)
+        if not asset:
+            raise NotFoundError("Asset not found")
+    else:
+        symbol = (holding_data.asset_symbol or "").strip().upper()
+        if not symbol:
+            raise ValidationError("Either asset_id or asset_symbol is required")
+        asset_type = holding_data.asset_type or AssetType.STOCK
+        res = await db.execute(
+            select(Asset).where(Asset.symbol == symbol).limit(1)
+        )
+        asset = res.scalar_one_or_none()
+        if not asset:
+            exchange = (
+                AssetExchange.CRYPTO_EXCHANGE
+                if asset_type == AssetType.CRYPTO
+                else AssetExchange.AMFI
+                if asset_type == AssetType.MUTUAL_FUND
+                else AssetExchange.NSE
+            )
+            asset = Asset(
+                symbol=symbol,
+                name=(holding_data.asset_name or symbol).strip(),
+                type=asset_type,
+                exchange=exchange,
+                currency="INR",
+                current_price=holding_data.avg_buy_price,
+            )
+            db.add(asset)
+            await db.flush()
 
-    holding = Holding(
-        portfolio_id=portfolio_id,
-        asset_id=holding_data.asset_id,
-        quantity=holding_data.quantity,
-        avg_buy_price=holding_data.avg_buy_price,
-        total_invested=holding_data.quantity * holding_data.avg_buy_price,
-        current_value=holding_data.quantity * (holding_data.avg_buy_price or Decimal("0")),
+    # Check if holding already exists for this portfolio + asset
+    existing_res = await db.execute(
+        select(Holding).where(
+            Holding.portfolio_id == portfolio.id,
+            Holding.asset_id == asset.id,
+        )
     )
-    db.add(holding)
+    holding = existing_res.scalar_one_or_none()
+    if holding:
+        total_qty = holding.quantity + holding_data.quantity
+        total_cost = holding.total_invested + (holding_data.quantity * holding_data.avg_buy_price)
+        holding.quantity = total_qty
+        holding.total_invested = total_cost
+        holding.avg_buy_price = total_cost / total_qty
+        holding.current_value = total_qty * (asset.current_price or holding.avg_buy_price)
+        holding.unrealized_pnl = holding.current_value - holding.total_invested
+        holding.unrealized_pnl_pct = (
+            (holding.unrealized_pnl / holding.total_invested * Decimal("100"))
+            if holding.total_invested > 0
+            else Decimal("0")
+        )
+    else:
+        invested = holding_data.quantity * holding_data.avg_buy_price
+        holding = Holding(
+            portfolio_id=portfolio.id,
+            asset_id=asset.id,
+            quantity=holding_data.quantity,
+            avg_buy_price=holding_data.avg_buy_price,
+            total_invested=invested,
+            current_price=holding_data.avg_buy_price,
+            current_value=invested,
+            unrealized_pnl=Decimal("0"),
+            unrealized_pnl_pct=Decimal("0"),
+            platform=holding_data.platform or "manual",
+        )
+        db.add(holding)
+
     await db.commit()
     await db.refresh(holding)
-    return holding.to_dict()
+    d = holding.to_dict()
+    d["asset_symbol"] = asset.symbol
+    d["asset_name"] = asset.name
+    d["asset_type"] = asset.type.value if asset.type else "stock"
+    return d
 
 
 @router.put("/{portfolio_id}/holdings/{holding_id}", response_model=HoldingResponse)
@@ -254,18 +376,16 @@ async def update_holding(
 
 @router.delete("/{portfolio_id}/holdings/{holding_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_holding(
-    portfolio_id: UUID,
+    portfolio_id: str,
     holding_id: UUID,
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
     """Delete a holding."""
-    portfolio = await db.get(Portfolio, portfolio_id)
-    if not portfolio or portfolio.user_id != current_user.id:
-        raise NotFoundError("Portfolio not found")
+    portfolio = await _resolve_user_portfolio(portfolio_id, db, current_user)
 
     holding = await db.get(Holding, holding_id)
-    if not holding or holding.portfolio_id != portfolio_id:
+    if not holding or holding.portfolio_id != portfolio.id:
         raise NotFoundError("Holding not found")
 
     await db.delete(holding)

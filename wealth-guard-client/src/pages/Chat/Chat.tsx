@@ -1,31 +1,163 @@
-import { useEffect, useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { LoadingSpinner } from '@components/common/LoadingSpinner'
 import { api } from '@services/api'
+import { Send, Plus, MessageSquare, AlertCircle } from 'lucide-react'
+
+interface ChatMessage {
+  id?: string
+  role: 'user' | 'assistant'
+  content: string
+  created_at?: string
+}
+
+function renderInlineMarkdown(text: string) {
+  const cleaned = text.replace(/<br\s*\/?>/gi, ' ')
+  const parts = cleaned.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={i} className="font-semibold text-white">{part.slice(2, -2)}</strong>
+    }
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return <code key={i} className="px-1.5 py-0.5 rounded bg-white/[0.08] font-mono text-xs text-emerald-300">{part.slice(1, -1)}</code>
+    }
+    return <span key={i}>{part}</span>
+  })
+}
+
+function FormattedMessage({ content }: { content: string }) {
+  const lines = content.replace(/<br\s*\/?>/gi, '\n').split('\n')
+  const elements: JSX.Element[] = []
+  let i = 0
+
+  while (i < lines.length) {
+    const line = lines[i].trim()
+    if (!line) {
+      i++
+      continue
+    }
+
+    // Markdown table block -> render as clean key/value cards
+    if (line.startsWith('|') && line.endsWith('|')) {
+      const tableLines: string[] = []
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        tableLines.push(lines[i].trim())
+        i++
+      }
+      const rows = tableLines
+        .filter((l) => !/^\|[\s\-:|]+\|$/.test(l))
+        .map((l) => l.slice(1, -1).split('|').map((c) => c.trim()))
+      const dataRows = rows.length > 1 ? rows.slice(1) : rows
+      elements.push(
+        <div key={`tbl-${i}`} className="my-2 divide-y divide-white/[0.06] rounded-lg border border-white/[0.08] bg-[#0A0C10]/60">
+          {dataRows.map((cells, rIdx) => (
+            <div key={rIdx} className="px-3 py-2 text-xs leading-relaxed">
+              {cells.length >= 2 ? (
+                <div className="space-y-0.5">
+                  <div className="font-semibold text-emerald-400">{renderInlineMarkdown(cells[0])}</div>
+                  <div className="text-zinc-300">{renderInlineMarkdown(cells.slice(1).join(' — '))}</div>
+                </div>
+              ) : (
+                <div className="text-zinc-300">{renderInlineMarkdown(cells[0] || '')}</div>
+              )}
+            </div>
+          ))}
+        </div>
+      )
+      continue
+    }
+
+    // Headings
+    if (line.startsWith('### ') || line.startsWith('## ') || line.startsWith('# ')) {
+      const text = line.replace(/^#{1,3}\s+/, '')
+      elements.push(
+        <h4 key={`h-${i}`} className="text-sm font-semibold text-white mt-3 mb-1 first:mt-0">
+          {renderInlineMarkdown(text)}
+        </h4>
+      )
+      i++
+      continue
+    }
+
+    // Bullet points
+    if (/^[-*•]\s+/.test(line)) {
+      const items: string[] = []
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*•]\s+/, ''))
+        i++
+      }
+      elements.push(
+        <ul key={`ul-${i}`} className="list-disc pl-5 space-y-1 my-1.5 text-zinc-200">
+          {items.map((item, idx) => (
+            <li key={idx} className="leading-relaxed">{renderInlineMarkdown(item)}</li>
+          ))}
+        </ul>
+      )
+      continue
+    }
+
+    // Numbered list
+    if (/^\d+\.\s+/.test(line)) {
+      const items: string[] = []
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''))
+        i++
+      }
+      elements.push(
+        <ol key={`ol-${i}`} className="list-decimal pl-5 space-y-1 my-1.5 text-zinc-200">
+          {items.map((item, idx) => (
+            <li key={idx} className="leading-relaxed">{renderInlineMarkdown(item)}</li>
+          ))}
+        </ol>
+      )
+      continue
+    }
+
+    elements.push(
+      <p key={`p-${i}`} className="leading-relaxed my-1.5 first:mt-0 last:mb-0">
+        {renderInlineMarkdown(line)}
+      </p>
+    )
+    i++
+  }
+
+  return <div className="space-y-1 text-sm">{elements}</div>
+}
 
 export function Chat() {
   const { user } = useAuth()
-  const [, setMessages] = useState<any[]>([])
+  const [selectedSessionId, setSelectedSessionId] = useState<string>('active')
   const [input, setInput] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
+  const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  // Queries
-  const { data: sessions, isLoading: sessionsLoading, refetch: refetchSessions } = useQuery({
+  const {
+    data: sessions,
+    isLoading: sessionsLoading,
+    refetch: refetchSessions,
+  } = useQuery({
     queryKey: ['chat-sessions', user?.id],
     queryFn: () => api.getChatSessions(),
     enabled: !!user,
   })
 
-  const { data: activeSession, isLoading: sessionLoading, refetch: refetchSession } = useQuery({
-    queryKey: ['chat-session-active', user?.id],
-    queryFn: () => api.getChatSession('active'),
+  const {
+    data: activeSession,
+    isLoading: sessionLoading,
+    refetch: refetchSession,
+  } = useQuery({
+    queryKey: ['chat-session', selectedSessionId, user?.id],
+    queryFn: () => api.getChatSession(selectedSessionId),
     enabled: !!user,
   })
 
-  // Mutations
   const createSessionMutation = useMutation({
     mutationFn: (title?: string) => api.createChatSession(title),
-    onSuccess: () => {
+    onSuccess: (newSession: any) => {
+      if (newSession?.id) {
+        setSelectedSessionId(newSession.id)
+      }
       refetchSessions()
       refetchSession()
     },
@@ -33,141 +165,186 @@ export function Chat() {
 
   const sendMessageMutation = useMutation({
     mutationFn: async (content: string) => {
-      let targetSessionId = activeSession?.id
-      if (!targetSessionId) {
-        const newSession = await api.createChatSession('New Chat')
-        targetSessionId = newSession?.id || 'active'
-      }
-      return api.sendChatMessage(targetSessionId, content)
+      return api.sendChatMessage(selectedSessionId, content)
     },
-    onSuccess: (data: any) => {
-      setMessages(prev => [...prev, data])
+    onSuccess: () => {
       setInput('')
+      setErrorMsg('')
       refetchSession()
+      refetchSessions()
+    },
+    onError: (err: any) => {
+      const detail = err?.response?.data?.detail
+      setErrorMsg(typeof detail === 'string' ? detail : 'Failed to get a response from AI Analyst.')
     },
   })
 
-  // WebSocket for real-time updates
+  const messages: ChatMessage[] = activeSession?.messages || []
+
   useEffect(() => {
-    if (!user || !user.id) return
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages.length])
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const host = window.location.hostname === 'localhost' ? 'localhost:8000' : window.location.host
-    const wsUrl = `${protocol}//${host}/api/v1/chat/ws?user_id=${user.id}`
-
-    let ws: WebSocket
-    try {
-      ws = new WebSocket(wsUrl)
-      ws.onmessage = (event) => {
-        try {
-          const message = JSON.parse(event.data)
-          setMessages(prev => [...prev, message])
-          refetchSession()
-        } catch (e) {
-          console.error('WS parse error', e)
-        }
-      }
-    } catch (e) {
-      console.error('WS connect error', e)
-    }
-
-    return () => {
-      if (ws) ws.close()
-    }
-  }, [user?.id, refetchSession])
-
-  const isLoading = sessionsLoading || sessionLoading
-
-  if (isLoading) {
+  if (sessionsLoading || sessionLoading) {
     return <LoadingSpinner fullScreen />
   }
 
+  const sessionList: any[] = Array.isArray(sessions) ? sessions : []
+
+  const quickPrompts = [
+    'Suggest best FD rates for ₹1,00,000',
+    'Recommend SIP mutual funds for ₹10,000/month',
+    'What is the current market outlook?',
+    'Top Indian stock recommendations',
+  ]
+
   return (
-    <div className="flex flex-col h-[calc(100vh-100px)] gap-4">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 flex-1 min-h-0">
+    <div className="flex flex-col h-[calc(100vh-128px)] gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 flex-1 min-h-0">
         {/* Sidebar Sessions */}
-        <div className="bg-[#121620] border border-slate-800/80 rounded-2xl overflow-hidden flex flex-col">
-          <div className="p-4 border-b border-slate-800/60 flex justify-between items-center">
-            <h3 className="font-bold text-white text-sm">History</h3>
+        <div className="md:col-span-3 card flex flex-col min-h-0">
+          <div className="card-header py-3.5">
+            <h3 className="font-semibold text-white text-xs uppercase tracking-wider">Sessions</h3>
             <button
-              className="p-1.5 hover:bg-slate-800 rounded-lg text-sky-400 text-xs font-semibold"
-              onClick={() => createSessionMutation.mutate('New Chat')}
+              className="btn-outline py-1 px-2.5 text-xs"
+              onClick={() => createSessionMutation.mutate('New Analysis')}
               disabled={createSessionMutation.isPending}
             >
-              + New
+              <Plus className="w-3.5 h-3.5" />
+              <span>New</span>
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
-            {sessions?.length > 0 ? (
-              sessions.map((s: any, i: number) => (
-                <button
-                  key={i}
-                  className={`w-full text-left p-3 rounded-xl text-sm transition-all duration-200 ${i === 0 ? 'bg-gradient-to-r from-sky-500/20 to-indigo-500/20 text-sky-300 border border-sky-500/30' : 'text-slate-400 hover:bg-slate-800/50'}`}
-                >
-                  <p className="font-medium truncate text-slate-200">{s.title || 'Conversation'}</p>
-                  <p className="text-[10px] opacity-60 mt-1 font-mono">{new Date(s.created_at || Date.now()).toLocaleDateString()}</p>
-                </button>
-              ))
+            {sessionList.length > 0 ? (
+              sessionList.map((s: any) => {
+                const isSelected = s.id === selectedSessionId
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => setSelectedSessionId(s.id)}
+                    className={`w-full text-left p-3 rounded-lg text-xs transition-colors ${
+                      isSelected
+                        ? 'bg-white/[0.07] text-white border border-white/[0.1]'
+                        : 'text-zinc-400 hover:bg-white/[0.03] hover:text-zinc-200 border border-transparent'
+                    }`}
+                  >
+                    <p className="font-medium truncate">{s.title || 'Conversation'}</p>
+                    <p className="text-[10px] text-zinc-500 mt-1 font-mono">
+                      {s.message_count ?? 0} messages
+                    </p>
+                  </button>
+                )
+              })
             ) : (
-              <p className="text-center text-xs text-slate-500 mt-4">No chat history</p>
+              <p className="text-center text-xs text-zinc-500 mt-6">No sessions yet</p>
             )}
           </div>
         </div>
 
         {/* Chat Area */}
-        <div className="bg-[#121620] border border-slate-800/80 rounded-2xl flex flex-col overflow-hidden flex md:col-span-3">
+        <div className="md:col-span-9 card flex flex-col min-h-0">
+          <div className="card-header py-3.5">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-emerald-400" />
+              <h3 className="text-sm font-semibold text-white">
+                {activeSession?.title || 'WealthGuard AI Analyst'}
+              </h3>
+            </div>
+            <span className="text-[11px] font-mono text-emerald-400">Online</span>
+          </div>
+
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            {activeSession?.messages?.length > 0 ? (
-              activeSession.messages.map((msg: any, index: number) => (
-                <div key={index} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
-                    msg.role === 'user'
-                      ? 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white rounded-tr-none shadow-lg shadow-sky-500/20'
-                      : 'bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/60'
-                  }`}>
-                    {msg.content}
-                    <div className="text-[10px] mt-1 opacity-60 text-right">
-                      {new Date(msg.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </div>
+            {messages.length > 0 ? (
+              messages.map((msg, index) => (
+                <div
+                  key={msg.id || index}
+                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[80%] rounded-xl px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
+                      msg.role === 'user'
+                        ? 'bg-zinc-100 text-zinc-950 font-medium'
+                        : 'bg-[#0D1016] text-zinc-200 border border-white/[0.08]'
+                    }`}
+                  >
+                    {msg.role === 'assistant' ? (
+                      <FormattedMessage content={msg.content} />
+                    ) : (
+                      msg.content
+                    )}
+                    {msg.created_at && (
+                      <div
+                        className={`text-[10px] mt-1.5 font-mono ${
+                          msg.role === 'user' ? 'text-zinc-500 text-right' : 'text-zinc-500'
+                        }`}
+                      >
+                        {new Date(msg.created_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-center p-8">
-                <div className="w-16 h-16 bg-gradient-to-br from-sky-500/20 to-indigo-500/20 rounded-full flex items-center justify-center mb-4 border border-sky-500/30">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-8 h-8 text-sky-400"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12c0 5.52 4.48 10 10 10s10-4.48 10-10C22 6.48 17.52 2 12 2zm-1 3a1 1 0 1 0 2 0 1 1 0 0 0-2 0zm7 0a1 1 0 1 0 2 0 1 1 0 0 0-2 0zM12 4a8 8 0 0 1 8 8c0 1.41-.37 2.74-.9 3.95l3.4-3.4A9.4 9.4 0 0 1 20 12a8 8 0 0 1-8 8 8 8 0 0 1-8-8c0-.3.02-.6.05-.89L8.1 16.1A9.4 9.4 0 0 1 12 4z"/></svg>
-                </div>
-                <h3 className="text-lg font-bold text-white mb-2">Wealth Guard AI Assistant</h3>
-                <p className="text-gray-400 text-sm max-w-xs">
-                  Ask me about your portfolio, market trends, or how to save more money.
+                <h3 className="text-base font-semibold text-white mb-1.5">
+                  WealthGuard AI Analyst
+                </h3>
+                <p className="text-zinc-400 text-xs max-w-sm mb-6">
+                  Ask about FD rates, SIP mutual funds, Indian stocks, or market conditions.
                 </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg">
+                  {quickPrompts.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => sendMessageMutation.mutate(prompt)}
+                      className="text-left text-xs p-3 rounded-lg bg-[#0D1016] border border-white/[0.08] text-zinc-300 hover:border-white/[0.16] hover:text-white transition-colors"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
+            <div ref={messagesEndRef} />
           </div>
 
+          {errorMsg && (
+            <div className="mx-4 mb-2 p-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
           {/* Input Area */}
-          <div className="p-4 border-t border-slate-800/60 bg-[#0A0D14]">
+          <div className="p-4 border-t border-white/[0.06] bg-[#0D1016]">
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                if (input.trim()) sendMessageMutation.mutate(input)
+                if (input.trim() && !sendMessageMutation.isPending) {
+                  sendMessageMutation.mutate(input.trim())
+                }
               }}
               className="flex gap-2"
             >
               <input
-                className="flex-1 bg-[#0A0D14] border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-colors"
+                className="input flex-1"
                 type="text"
-                placeholder="Message Wealth Guard AI..."
+                placeholder="Ask about FD rates, SIPs, stocks, or market outlook..."
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 disabled={sendMessageMutation.isPending}
               />
               <button
                 type="submit"
-                className="bg-gradient-to-r from-sky-500 to-indigo-600 disabled:opacity-50 text-white px-5 py-3 rounded-xl transition-all shadow-lg shadow-sky-500/25 font-medium text-sm"
+                className="btn-primary px-4"
                 disabled={sendMessageMutation.isPending || !input.trim()}
               >
-                {sendMessageMutation.isPending ? '...' : 'Send'}
+                <Send className="w-4 h-4" />
+                <span>{sendMessageMutation.isPending ? 'Thinking...' : 'Send'}</span>
               </button>
             </form>
           </div>
