@@ -184,6 +184,17 @@ class ApiService {
   async getChatSession(id: string) { return this.get<any>(`/api/v1/chat/sessions/${id}`) }
   async createChatSession(title?: string) { return this.post<any>('/api/v1/chat/sessions', { title }) }
   async sendChatMessage(sessionId: string, content: string) { return this.post<any>(`/api/v1/chat/sessions/${sessionId}/messages`, { content }) }
+  async uploadChatScreenshot(sessionId: string, file: File, prompt?: string) {
+    const formData = new FormData()
+    formData.append('file', file)
+    if (prompt) formData.append('prompt', prompt)
+    const response = await this.client.post<any>(
+      `/api/v1/chat/sessions/${sessionId}/import-screenshot`,
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 45000 }
+    )
+    return response.data
+  }
 
   async requestDataExport(data: any) { return this.post<any>('/api/v1/security/export', data) }
   async requestDataDeletion(reason: string) { return this.post<any>('/api/v1/security/delete-account', { reason }) }

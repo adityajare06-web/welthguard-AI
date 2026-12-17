@@ -2,7 +2,7 @@
 
 from typing import Optional
 from uuid import UUID, uuid4
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -19,12 +19,12 @@ from app.api.v1.deps import get_optional_user
 from app.models.user import User
 from app.models.chat import ChatSession, ChatMessage, ChatRole, ChatSessionStatus
 from app.models.transaction import Transaction, TransactionType
-from app.models.portfolio import Portfolio, Holding, Asset
+from app.models.portfolio import Asset, AssetExchange, AssetType, Holding, Portfolio
 from app.models.networth import Property, CryptoWallet, Debt
 from app.models.investment import InvestmentGoal
 from app.services.investment_advisor import get_investment_advisor
 from app.services.market_data import get_market_data_service
-from app.services.ai_chat import generate_llm_response
+from app.services.ai_chat import extract_holdings_from_image, generate_llm_response
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
@@ -403,6 +403,179 @@ async def send_chat_message(
             "user_message": user_msg,
             "assistant_message": assistant_msg,
         }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/sessions/{session_id}/import-screenshot", response_model=dict)
+async def import_holdings_from_screenshot(
+    session_id: str,
+    file: UploadFile = File(...),
+    prompt: Optional[str] = Form(None),
+    db: AsyncSession = Depends(get_db_session),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """Extract holdings from a broker screenshot (Angel One, Zerodha, Groww) and add them to Portfolio."""
+    try:
+        image_bytes = await file.read()
+        if not image_bytes:
+            raise HTTPException(status_code=400, detail="Uploaded image is empty.")
+
+        mime_type = file.content_type or "image/png"
+        extracted = await extract_holdings_from_image(image_bytes, mime_type=mime_type)
+
+        if not extracted:
+            reply_text = (
+                "I couldn't detect any stock or ETF holdings in that screenshot. "
+                "Please upload a clear screenshot showing the symbol, quantity, and average buy price."
+            )
+            return {
+                "imported_count": 0,
+                "holdings": [],
+                "response": reply_text,
+                "session_id": session_id,
+            }
+
+        imported_items = []
+        if current_user:
+            # Resolve or create user's Primary Portfolio
+            p_res = await db.execute(
+                select(Portfolio).where(Portfolio.user_id == current_user.id).limit(1)
+            )
+            portfolio = p_res.scalar_one_or_none()
+            if not portfolio:
+                portfolio = Portfolio(
+                    user_id=current_user.id,
+                    name="Primary Portfolio",
+                    description="Default investment portfolio",
+                    is_default=True,
+                    target_allocation={},
+                )
+                db.add(portfolio)
+                await db.flush()
+
+            now = datetime.now(timezone.utc)
+            for item in extracted:
+                sym = item["asset_symbol"]
+                raw_type = item.get("asset_type", "stock")
+                asset_type = (
+                    AssetType.ETF if raw_type == "etf"
+                    else AssetType.MUTUAL_FUND if raw_type == "mutual_fund"
+                    else AssetType.STOCK
+                )
+                exchange = AssetExchange.AMFI if asset_type == AssetType.MUTUAL_FUND else AssetExchange.NSE
+
+                a_res = await db.execute(select(Asset).where(Asset.symbol == sym).limit(1))
+                asset = a_res.scalar_one_or_none()
+                ltp = Decimal(str(item["current_price"])) if item.get("current_price") else Decimal(str(item["avg_buy_price"]))
+                if not asset:
+                    asset = Asset(
+                        symbol=sym,
+                        name=item["asset_name"],
+                        type=asset_type,
+                        exchange=exchange,
+                        currency="INR",
+                        current_price=ltp,
+                        price_updated_at=now,
+                    )
+                    db.add(asset)
+                    await db.flush()
+                else:
+                    asset.current_price = ltp
+                    asset.price_updated_at = now
+
+                qty = Decimal(str(item["quantity"]))
+                atp = Decimal(str(item["avg_buy_price"]))
+
+                h_res = await db.execute(
+                    select(Holding).where(
+                        Holding.portfolio_id == portfolio.id,
+                        Holding.asset_id == asset.id,
+                    )
+                )
+                holding = h_res.scalar_one_or_none()
+                if holding:
+                    holding.quantity = qty
+                    holding.avg_buy_price = atp
+                    holding.total_invested = qty * atp
+                else:
+                    holding = Holding(
+                        portfolio_id=portfolio.id,
+                        asset_id=asset.id,
+                        quantity=qty,
+                        avg_buy_price=atp,
+                        total_invested=qty * atp,
+                        platform="angel_one",
+                    )
+                    db.add(holding)
+
+                holding.current_price = ltp
+                holding.price_updated_at = now
+                holding.current_value = qty * ltp
+                holding.unrealized_pnl = holding.current_value - holding.total_invested
+                holding.unrealized_pnl_pct = (
+                    (holding.unrealized_pnl / holding.total_invested * Decimal("100"))
+                    if holding.total_invested > 0
+                    else Decimal("0")
+                )
+                imported_items.append(item)
+
+            # Save chat messages to session
+            session = None
+            if session_id != "active":
+                try:
+                    session = await db.get(ChatSession, UUID(session_id))
+                    if session and session.user_id != current_user.id:
+                        session = None
+                except ValueError:
+                    session = None
+            if not session:
+                session = await _get_or_create_default_db_session(db, current_user)
+
+            summary_lines = [
+                f"**Imported {len(imported_items)} holdings from your screenshot into your Portfolio:**",
+                "",
+                *[
+                    f"- **{x['asset_symbol']}**: {x['quantity']} units @ ₹{x['avg_buy_price']:.2f}"
+                    + (f" (LTP ₹{x['current_price']:.2f})" if x.get("current_price") else "")
+                    for x in imported_items
+                ],
+                "",
+                "You can view and manage them anytime on the **Portfolio** page.",
+            ]
+            reply_text = "\n".join(summary_lines)
+
+            user_msg = ChatMessage(
+                session_id=session.id,
+                role=ChatRole.USER,
+                content=prompt.strip() if prompt and prompt.strip() else f"[Uploaded broker screenshot: {file.filename}]",
+            )
+            assistant_msg = ChatMessage(
+                session_id=session.id,
+                role=ChatRole.ASSISTANT,
+                content=reply_text,
+            )
+            db.add(user_msg)
+            db.add(assistant_msg)
+            session.message_count = (session.message_count or 0) + 2
+            session.last_message_at = now
+            await db.commit()
+
+            return {
+                "imported_count": len(imported_items),
+                "holdings": imported_items,
+                "response": reply_text,
+                "session_id": str(session.id),
+            }
+
+        return {
+            "imported_count": len(extracted),
+            "holdings": extracted,
+            "response": f"Detected {len(extracted)} holdings (sign in to save them to your portfolio).",
+            "session_id": session_id,
+        }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

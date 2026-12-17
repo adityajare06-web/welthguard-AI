@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '@context/AuthContext'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { LoadingSpinner } from '@components/common/LoadingSpinner'
 import { api } from '@services/api'
-import { Send, Plus, MessageSquare, AlertCircle } from 'lucide-react'
+import { Send, Plus, MessageSquare, AlertCircle, ImagePlus, X } from 'lucide-react'
 
 interface ChatMessage {
   id?: string
@@ -127,10 +127,13 @@ function FormattedMessage({ content }: { content: string }) {
 
 export function Chat() {
   const { user } = useAuth()
+  const queryClient = useQueryClient()
   const [selectedSessionId, setSelectedSessionId] = useState<string>('active')
   const [input, setInput] = useState('')
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [errorMsg, setErrorMsg] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const {
     data: sessions,
@@ -176,6 +179,26 @@ export function Chat() {
     onError: (err: any) => {
       const detail = err?.response?.data?.detail
       setErrorMsg(typeof detail === 'string' ? detail : 'Failed to get a response from AI Analyst.')
+    },
+  })
+
+  const importScreenshotMutation = useMutation({
+    mutationFn: async ({ file, prompt }: { file: File; prompt?: string }) => {
+      return api.uploadChatScreenshot(selectedSessionId, file, prompt)
+    },
+    onSuccess: () => {
+      setSelectedFile(null)
+      setInput('')
+      setErrorMsg('')
+      refetchSession()
+      refetchSessions()
+      queryClient.invalidateQueries({ queryKey: ['holdings'] })
+      queryClient.invalidateQueries({ queryKey: ['portfolios'] })
+      queryClient.invalidateQueries({ queryKey: ['networth'] })
+    },
+    onError: (err: any) => {
+      const detail = err?.response?.data?.detail
+      setErrorMsg(typeof detail === 'string' ? detail : 'Failed to parse broker screenshot.')
     },
   })
 
@@ -320,31 +343,85 @@ export function Chat() {
           )}
 
           {/* Input Area */}
-          <div className="p-4 border-t border-white/[0.06] bg-[#0D1016]">
+          <div className="p-4 border-t border-white/[0.06] bg-[#0D1016] space-y-2.5">
+            {selectedFile && (
+              <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#11141B] border border-emerald-500/30 text-xs">
+                <span className="text-emerald-300 truncate">
+                  Screenshot ready: <strong className="font-mono">{selectedFile.name}</strong> (will auto-import holdings to Portfolio)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedFile(null)}
+                  className="text-zinc-400 hover:text-white ml-2"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                if (input.trim() && !sendMessageMutation.isPending) {
+                const isBusy = sendMessageMutation.isPending || importScreenshotMutation.isPending
+                if (isBusy) return
+                if (selectedFile) {
+                  importScreenshotMutation.mutate({ file: selectedFile, prompt: input.trim() || undefined })
+                } else if (input.trim()) {
                   sendMessageMutation.mutate(input.trim())
                 }
               }}
               className="flex gap-2"
             >
               <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) setSelectedFile(f)
+                  e.target.value = ''
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={sendMessageMutation.isPending || importScreenshotMutation.isPending}
+                className="btn-secondary px-3"
+                title="Upload Angel One / Zerodha / Groww holdings screenshot"
+              >
+                <ImagePlus className="w-4 h-4 text-emerald-400" />
+              </button>
+              <input
                 className="input flex-1"
                 type="text"
-                placeholder="Ask about FD rates, SIPs, stocks, or market outlook..."
+                placeholder={
+                  selectedFile
+                    ? 'Optional note, or press Send to import holdings...'
+                    : 'Ask about your portfolio, or attach a broker screenshot...'
+                }
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                disabled={sendMessageMutation.isPending}
+                disabled={sendMessageMutation.isPending || importScreenshotMutation.isPending}
               />
               <button
                 type="submit"
                 className="btn-primary px-4"
-                disabled={sendMessageMutation.isPending || !input.trim()}
+                disabled={
+                  sendMessageMutation.isPending ||
+                  importScreenshotMutation.isPending ||
+                  (!input.trim() && !selectedFile)
+                }
               >
                 <Send className="w-4 h-4" />
-                <span>{sendMessageMutation.isPending ? 'Thinking...' : 'Send'}</span>
+                <span>
+                  {importScreenshotMutation.isPending
+                    ? 'Importing...'
+                    : sendMessageMutation.isPending
+                    ? 'Thinking...'
+                    : selectedFile
+                    ? 'Import'
+                    : 'Send'}
+                </span>
               </button>
             </form>
           </div>
