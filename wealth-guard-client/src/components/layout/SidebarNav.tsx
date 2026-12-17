@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import { BrandLogo } from '@components/common/BrandLogo'
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -53,17 +54,8 @@ export function SidebarNav({ user, resolvedTheme, setTheme, onLogout }: SidebarN
     <aside className="w-64 bg-[#0D1016] text-zinc-100 h-screen flex flex-col border-r border-white/[0.06] fixed left-0 top-0 z-50 select-none">
       {/* Brand Header */}
       <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.06]">
-        <Link to="/dashboard" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-950 flex items-center justify-center">
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z" />
-              <path d="M9 12l2 2 4-4" />
-            </svg>
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-semibold text-sm tracking-tight text-white">WealthGuard</span>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">OS</span>
-          </div>
+        <Link to="/dashboard">
+          <BrandLogo size="sm" badge="OS" />
         </Link>
       </div>
 

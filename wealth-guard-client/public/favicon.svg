@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#0D1016"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
+  <!-- Outer Shield -->
+  <path d="M32 10L50 18V31.5C50 43.2 42.3 52.7 32 56C21.7 52.7 14 43.2 14 31.5V18L32 10Z" fill="#11141B" stroke="#10B981" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Rising Wealth Bars / W Apex -->
+  <path d="M22 36V29M28.5 36V24M35 36V27M41.5 36V20" stroke="#F4F4F5" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="41.5" cy="20" r="2.2" fill="#10B981"/>
+</svg>

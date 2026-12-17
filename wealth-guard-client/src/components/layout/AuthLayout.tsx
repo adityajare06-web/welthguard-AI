@@ -1,5 +1,6 @@
 import { Outlet, Navigate } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
+import { BrandLogo } from '@components/common/BrandLogo'
 import { Lock, ShieldCheck, ArrowUpRight } from 'lucide-react'
 
 export function AuthLayout() {
@@ -24,17 +25,8 @@ export function AuthLayout() {
         />
 
         {/* Top Brand */}
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-zinc-100 text-zinc-950 flex items-center justify-center">
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z" />
-              <path d="M9 12l2 2 4-4" />
-            </svg>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-base font-semibold tracking-tight text-white">WealthGuard</span>
-            <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-500">Private</span>
-          </div>
+        <div className="relative z-10">
+          <BrandLogo size="md" badge="Private" />
         </div>
 
         {/* Center Editorial Copy & Snapshot */}
@@ -94,14 +86,8 @@ export function AuthLayout() {
       {/* Right Form Container */}
       <main className="lg:col-span-7 flex flex-col justify-center items-center px-6 py-12 sm:px-10">
         {/* Mobile Brand Header */}
-        <div className="lg:hidden flex items-center gap-2.5 mb-8">
-          <div className="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-950 flex items-center justify-center">
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M12 2L4 6v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V6l-8-4z" />
-              <path d="M9 12l2 2 4-4" />
-            </svg>
-          </div>
-          <span className="text-base font-semibold tracking-tight text-white">WealthGuard</span>
+        <div className="lg:hidden mb-8">
+          <BrandLogo size="sm" badge="Private" />
         </div>
 
         <div className="w-full max-w-[400px]">
