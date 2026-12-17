@@ -2,7 +2,7 @@
 
 import uuid
 from typing import Optional, AsyncGenerator, Generic, TypeVar, List, Any
-from fastapi import Depends, HTTPException, status, Header
+from fastapi import Depends, HTTPException, Request, status, Header
 from sqlalchemy.ext.asyncio import AsyncSession
 from jose import jwt, JWTError
 
@@ -193,7 +193,3 @@ async def rate_limit_dependency(
     # TODO: Implement rate limiting with Redis
     # For now, just pass
     pass
-
-
-# Import Request for type hint
-from fastapi import Request
