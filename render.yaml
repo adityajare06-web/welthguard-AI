@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: wealthguard-api
+    runtime: python
+    plan: free
+    rootDir: wealth-guard-api
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "true"
+      - key: DATABASE_URL
+        value: sqlite+aiosqlite:///./wealth_guard.db
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://welthguard-ai.vercel.app,http://localhost:5173
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
