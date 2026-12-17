@@ -1,0 +1,119 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-bg: #0A0C10;
+    --color-surface: #11141B;
+    --color-surface-elevated: #171B24;
+    --color-border: rgba(255, 255, 255, 0.08);
+  }
+
+  * {
+    @apply border-white/[0.08];
+  }
+
+  body {
+    @apply bg-[#0A0C10] text-zinc-100 antialiased selection:bg-emerald-500/20 selection:text-emerald-200;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  *:focus-visible {
+    @apply outline-none ring-2 ring-emerald-500/60 ring-offset-2 ring-offset-[#0A0C10];
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer;
+  }
+
+  .btn-primary {
+    @apply btn bg-zinc-100 text-zinc-950 hover:bg-white font-semibold shadow-sm;
+  }
+
+  .btn-secondary {
+    @apply btn bg-[#171B24] text-zinc-200 hover:bg-[#1E232F] border border-white/[0.08];
+  }
+
+  .btn-outline {
+    @apply btn border border-white/[0.1] text-zinc-300 hover:bg-white/[0.04] hover:text-white;
+  }
+
+  .btn-danger {
+    @apply btn bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 border border-rose-500/20;
+  }
+
+  .card {
+    @apply bg-[#11141B] rounded-xl border border-white/[0.08] overflow-hidden transition-colors duration-150 hover:border-white/[0.12];
+  }
+
+  .card-header {
+    @apply px-5 py-4 border-b border-white/[0.06] flex items-center justify-between;
+  }
+
+  .card-body {
+    @apply p-5;
+  }
+
+  .input {
+    @apply w-full px-3.5 py-2.5 text-sm bg-[#0D1016] border border-white/[0.1] rounded-lg text-zinc-100 placeholder-zinc-500 transition-colors duration-150 focus:outline-none focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/40 disabled:opacity-50;
+  }
+
+  .table-container {
+    @apply overflow-x-auto rounded-xl border border-white/[0.08] bg-[#11141B];
+  }
+
+  .table {
+    @apply w-full text-sm text-left border-collapse;
+  }
+
+  .table th {
+    @apply px-5 py-3 font-medium text-zinc-400 bg-[#0D1016] border-b border-white/[0.06] text-xs uppercase tracking-wider;
+  }
+
+  .table td {
+    @apply px-5 py-3.5 text-zinc-200 border-b border-white/[0.05] whitespace-nowrap;
+  }
+
+  .table tbody tr {
+    @apply hover:bg-white/[0.02] transition-colors;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium;
+  }
+
+  .stat-value {
+    @apply text-2xl font-semibold tracking-tight text-white font-mono tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}

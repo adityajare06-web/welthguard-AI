@@ -1,0 +1,182 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '@context/AuthContext'
+import { AlertCircle, Eye, EyeOff, ArrowRight } from 'lucide-react'
+
+export function Register() {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [phone, setPhone] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
+
+  const { register, demoLogin } = useAuth()
+  const navigate = useNavigate()
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (password.length < 8) {
+      setErrorMsg('Password must be at least 8 characters long.')
+      return
+    }
+    setLoading(true)
+    setErrorMsg('')
+    try {
+      await register({
+        email,
+        password,
+        full_name: name,
+        phone: phone.trim() || undefined,
+      })
+      navigate('/dashboard')
+    } catch (error: any) {
+      setLoading(false)
+      setErrorMsg(error.message || 'Unable to create account. Please try again.')
+    }
+  }
+
+  const handleDemoLogin = async () => {
+    setLoading(true)
+    setErrorMsg('')
+    try {
+      await demoLogin()
+      navigate('/dashboard')
+    } catch {
+      setLoading(false)
+      setErrorMsg('Demo workspace sign-in failed.')
+    }
+  }
+
+  return (
+    <div className="w-full">
+      <div className="mb-8">
+        <h2 className="text-2xl font-semibold tracking-tight text-white">Create your account</h2>
+        <p className="text-sm text-zinc-400 mt-1.5">
+          Set up your encrypted portfolio and wealth workspace.
+        </p>
+      </div>
+
+      {errorMsg && (
+        <div className="mb-5 p-3.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 text-sm flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleRegister} className="space-y-4">
+        <div>
+          <label htmlFor="register-name" className="block text-xs font-medium text-zinc-300 mb-1.5">
+            Full name
+          </label>
+          <input
+            id="register-name"
+            className="input"
+            type="text"
+            placeholder="Aditya Jare"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
+            minLength={2}
+            required
+          />
+        </div>
+
+        <div>
+          <label htmlFor="register-email" className="block text-xs font-medium text-zinc-300 mb-1.5">
+            Email address
+          </label>
+          <input
+            id="register-email"
+            className="input"
+            type="email"
+            placeholder="name@company.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+          />
+        </div>
+
+        <div>
+          <label htmlFor="register-password" className="block text-xs font-medium text-zinc-300 mb-1.5">
+            Password
+          </label>
+          <div className="relative">
+            <input
+              id="register-password"
+              className="input pr-10"
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Minimum 8 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="register-phone" className="block text-xs font-medium text-zinc-300 mb-1.5">
+            Phone number <span className="text-zinc-500 font-normal">(optional)</span>
+          </label>
+          <input
+            id="register-phone"
+            className="input"
+            type="tel"
+            placeholder="+91 98765 43210"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            autoComplete="tel"
+          />
+        </div>
+
+        <button
+          type="submit"
+          className="btn-primary w-full py-2.5 mt-2"
+          disabled={loading}
+        >
+          <span>{loading ? 'Creating account...' : 'Create account'}</span>
+          {!loading && <ArrowRight className="w-4 h-4" />}
+        </button>
+      </form>
+
+      <div className="relative my-6">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-white/[0.08]" />
+        </div>
+        <div className="relative flex justify-center text-xs">
+          <span className="bg-[#0A0C10] px-3 text-zinc-500">or</span>
+        </div>
+      </div>
+
+      <button
+        onClick={handleDemoLogin}
+        type="button"
+        disabled={loading}
+        className="btn-secondary w-full py-2.5"
+      >
+        Explore Demo Workspace
+      </button>
+
+      <p className="mt-6 text-center text-sm text-zinc-400">
+        Already have an account?{' '}
+        <Link to="/login" className="text-white hover:underline font-medium">
+          Sign in
+        </Link>
+      </p>
+    </div>
+  )
+}
+
+export default Register

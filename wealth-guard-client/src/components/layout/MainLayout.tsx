@@ -1,0 +1,50 @@
+import { Outlet, useNavigate } from 'react-router-dom'
+import { SidebarNav } from './SidebarNav'
+import { TopBar } from './TopBar'
+import { useAuth } from '@context/AuthContext'
+import { useTheme } from '@context/ThemeContext'
+import { api } from '@services/api'
+
+export function MainLayout() {
+  const { user, logout } = useAuth()
+  const { theme, resolvedTheme, setTheme } = useTheme()
+  const navigate = useNavigate()
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/login')
+  }
+
+  const getNotifications = async () => {
+    try {
+      const resp = await api.get('/api/v1/security/alerts')
+      return (resp as any).length || 0
+    } catch {
+      return 0
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen bg-[#0A0C10] text-zinc-100 font-sans">
+      <SidebarNav
+        user={user}
+        resolvedTheme={resolvedTheme}
+        setTheme={setTheme}
+        onLogout={handleLogout}
+      />
+      <div className="flex-1 flex flex-col pl-64 min-w-0">
+        <TopBar
+          user={user}
+          theme={theme}
+          resolvedTheme={resolvedTheme}
+          onThemeToggle={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+          onGetNotifications={getNotifications}
+          onLogout={handleLogout}
+        />
+        <main className="flex-1 p-8 max-w-[1440px] w-full mx-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}

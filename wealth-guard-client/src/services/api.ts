@@ -1,0 +1,178 @@
+import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
+
+const API_BASE_URL = ''
+
+class ApiService {
+  private client: AxiosInstance
+  private refreshPromise: Promise<string> | null = null
+
+  constructor() {
+    this.client = axios.create({
+      baseURL: API_BASE_URL,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      withCredentials: true,
+      timeout: 30000,
+    })
+
+    this.setupInterceptors()
+  }
+
+  private setupInterceptors() {
+    this.client.interceptors.request.use(
+      (config: InternalAxiosRequestConfig) => {
+        const accessToken = localStorage.getItem('wg_access_token')
+        if (accessToken && config.headers) {
+          config.headers.Authorization = `Bearer ${accessToken}`
+        }
+        return config
+      },
+      (error) => Promise.reject(error)
+    )
+
+    this.client.interceptors.response.use(
+      (response) => response,
+      async (error: AxiosError) => {
+        const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
+
+        if (error.response?.status === 401 && !originalRequest._retry) {
+          originalRequest._retry = true
+          try {
+            const newAccessToken = await this.refreshAccessToken()
+            if (originalRequest.headers) {
+              originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
+            }
+            return this.client(originalRequest)
+          } catch {
+            this.handleAuthFailure()
+            return Promise.reject(error)
+          }
+        }
+        return Promise.reject(error)
+      }
+    )
+  }
+
+  private async refreshAccessToken(): Promise<string> {
+    if (this.refreshPromise) {
+      return this.refreshPromise
+    }
+
+    this.refreshPromise = (async () => {
+      const refreshToken = localStorage.getItem('wg_refresh_token')
+      if (!refreshToken || refreshToken === 'demo-refresh-token') {
+        throw new Error('No refresh token')
+      }
+
+      const response = await axios.post(`${API_BASE_URL}/api/v1/auth/refresh`, {
+        refresh_token: refreshToken,
+      })
+
+      const { access_token, refresh_token: newRefreshToken } = response.data
+
+      localStorage.setItem('wg_access_token', access_token)
+      localStorage.setItem('wg_refresh_token', newRefreshToken)
+
+      return access_token
+    })()
+
+    try {
+      const token = await this.refreshPromise
+      return token
+    } finally {
+      this.refreshPromise = null
+    }
+  }
+
+  private handleAuthFailure() {
+    localStorage.removeItem('wg_access_token')
+    localStorage.removeItem('wg_refresh_token')
+    localStorage.removeItem('wg_user')
+
+    if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+      window.location.href = '/login'
+    }
+  }
+
+  // Generic HTTP methods
+  async get<T>(url: string, params?: Record<string, any>): Promise<T> {
+    try {
+      const response = await this.client.get<T>(url, { params })
+      return response.data
+    } catch {
+      return [] as unknown as T
+    }
+  }
+
+  async post<T>(url: string, data?: any): Promise<T> {
+    const response = await this.client.post<T>(url, data)
+    return response.data
+  }
+
+  async put<T>(url: string, data?: any): Promise<T> {
+    const response = await this.client.put<T>(url, data)
+    return response.data
+  }
+
+  async patch<T>(url: string, data?: any): Promise<T> {
+    const response = await this.client.patch<T>(url, data)
+    return response.data
+  }
+
+  async delete<T>(url: string): Promise<T> {
+    const response = await this.client.delete<T>(url)
+    return response.data
+  }
+
+  // Domain API methods for Pages
+  async getTransactions(params?: any) { return this.get<any>('/api/v1/transactions', params) }
+  async createTransaction(data: any) { return this.post<any>('/api/v1/transactions', data) }
+  async deleteTransaction(id: string) { return this.delete<any>(`/api/v1/transactions/${id}`) }
+
+  async getAccounts() { return this.get<any>('/api/v1/accounts') }
+  async createAccount(data: any) { return this.post<any>('/api/v1/accounts', data) }
+
+  async getPortfolios() { return this.get<any>('/api/v1/portfolios') }
+  async getPortfolio(id: string) { return this.get<any>(`/api/v1/portfolios/${id}`) }
+  async getPortfolioAllocation() { return this.get<any>('/api/v1/portfolios/allocation') }
+  async createPortfolio(data: any) { return this.post<any>('/api/v1/portfolios', data) }
+  async addHolding(portfolioId: string, data: any) { return this.post<any>(`/api/v1/portfolios/${portfolioId}/holdings`, data) }
+  async deleteHolding(portfolioId: string, holdingId: string) { return this.delete<any>(`/api/v1/portfolios/${portfolioId}/holdings/${holdingId}`) }
+
+  async getNetWorth() { return this.get<any>('/api/v1/networth') }
+  async getNetWorthBreakdown() { return this.get<any>('/api/v1/networth/breakdown') }
+  async getProperties() { return this.get<any>('/api/v1/networth/assets/property') }
+  async createProperty(data: any) { return this.post<any>('/api/v1/networth/assets/property', data) }
+  async deleteProperty(id: string) { return this.delete<any>(`/api/v1/networth/assets/property/${id}`) }
+
+  async getCryptoWallets() { return this.get<any>('/api/v1/networth/assets/crypto') }
+  async createCryptoWallet(data: any) { return this.post<any>('/api/v1/networth/assets/crypto', data) }
+  async deleteCryptoWallet(id: string) { return this.delete<any>(`/api/v1/networth/assets/crypto/${id}`) }
+
+  async getDebts() { return this.get<any>('/api/v1/networth/liabilities/debt') }
+  async createDebt(data: any) { return this.post<any>('/api/v1/networth/liabilities/debt', data) }
+  async deleteDebt(id: string) { return this.delete<any>(`/api/v1/networth/liabilities/debt/${id}`) }
+
+  async getSecurityStatus() { return this.get<any>('/api/v1/security/status') }
+  async getAuditLogs() { return this.get<any>('/api/v1/security/audit-logs') }
+  async getSecurityAlerts() { return this.get<any>('/api/v1/security/alerts') }
+  async getTrustedDevices() { return this.get<any>('/api/v1/security/devices') }
+
+  async getFDRecommendations() { return this.get<any>('/api/v1/investments/fd/recommendations') }
+  async getSIPRecommendations() { return this.get<any>('/api/v1/investments/sip/recommendations') }
+  async getStockRecommendations() { return this.get<any>('/api/v1/investments/stocks/recommendations') }
+  async getMarketAnalysis() { return this.get<any>('/api/v1/investments/market/analysis') }
+  async getInvestmentGoals() { return this.get<any>('/api/v1/investments/goals') }
+  async createInvestmentGoal(data: any) { return this.post<any>('/api/v1/investments/goals', data) }
+
+  async getChatSessions() { return this.get<any>('/api/v1/chat/sessions') }
+  async getChatSession(id: string) { return this.get<any>(`/api/v1/chat/sessions/${id}`) }
+  async createChatSession(title?: string) { return this.post<any>('/api/v1/chat/sessions', { title }) }
+  async sendChatMessage(sessionId: string, content: string) { return this.post<any>(`/api/v1/chat/sessions/${sessionId}/messages`, { content }) }
+
+  async requestDataExport(data: any) { return this.post<any>('/api/v1/security/export', data) }
+  async requestDataDeletion(reason: string) { return this.post<any>('/api/v1/security/delete-account', { reason }) }
+}
+
+export const api = new ApiService()

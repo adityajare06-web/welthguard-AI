@@ -1,0 +1,54 @@
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { Suspense, lazy } from 'react'
+import { MainLayout } from '@components/layout/MainLayout'
+import { AuthLayout } from '@components/layout/AuthLayout'
+import { ProtectedRoute } from '@components/common/ProtectedRoute'
+import { LoadingSpinner } from '@components/common/LoadingSpinner'
+
+// Lazy load pages - simplified approach without explicit imports
+const Dashboard = lazy(() => import('@pages/Dashboard/Dashboard'))
+const Transactions = lazy(() => import('@pages/Transactions/Transactions'))
+const Portfolio = lazy(() => import('@pages/Portfolio/Portfolio'))
+const NetWorth = lazy(() => import('@pages/NetWorth/NetWorth'))
+const Investments = lazy(() => import('@pages/Investments/Investments'))
+const Security = lazy(() => import('@pages/Security/Security'))
+const Chat = lazy(() => import('@pages/Chat/Chat'))
+const Settings = lazy(() => import('@pages/Settings/Settings'))
+
+const Login = lazy(() => import('@pages/Auth/Login'))
+const Register = lazy(() => import('@pages/Auth/Register'))
+const ForgotPassword = lazy(() => import('@pages/Auth/ForgotPassword'))
+const ResetPassword = lazy(() => import('@pages/Auth/ResetPassword'))
+const MFASetup = lazy(() => import('@pages/Auth/MFASetup'))
+
+function App() {
+  return (
+    <Suspense fallback={<LoadingSpinner fullScreen />}>
+      <Routes>
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/mfa-setup" element={<MFASetup />} />
+        </Route>
+
+        <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/transactions" element={<Transactions />} />
+          <Route path="/portfolio" element={<Portfolio />} />
+          <Route path="/networth" element={<NetWorth />} />
+          <Route path="/investments" element={<Investments />} />
+          <Route path="/security" element={<Security />} />
+          <Route path="/chat" element={<Chat />} />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </Suspense>
+  )
+}
+
+export default App
