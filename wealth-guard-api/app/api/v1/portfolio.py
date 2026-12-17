@@ -1,6 +1,6 @@
 """Portfolio API routes."""
 
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import List, Optional
 from uuid import UUID
@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db_session
 from app.core.exceptions import NotFoundError, ValidationError
+from app.services.market_data import get_market_data_service
 from app.models.portfolio import (
     Asset,
     AssetType,
@@ -109,6 +110,69 @@ async def get_all_holdings_for_user(
         d["unrealized_pnl_pct"] = float(h.unrealized_pnl_pct or 0)
         items.append(d)
     return items
+
+
+@router.post("/sync-prices")
+async def sync_portfolio_prices(
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Fetch live market prices for all holdings and recalculate P&L."""
+    p_result = await db.execute(
+        select(Portfolio).where(Portfolio.user_id == current_user.id)
+    )
+    portfolios = p_result.scalars().all()
+    if not portfolios:
+        return {"updated_count": 0, "total_holdings": 0}
+
+    portfolio_ids = [p.id for p in portfolios]
+    h_result = await db.execute(
+        select(Holding).where(Holding.portfolio_id.in_(portfolio_ids))
+    )
+    holdings = h_result.scalars().all()
+    if not holdings:
+        return {"updated_count": 0, "total_holdings": 0}
+
+    market_service = await get_market_data_service()
+    updated_count = 0
+    now = datetime.now(timezone.utc)
+
+    for holding in holdings:
+        asset = await db.get(Asset, holding.asset_id)
+        if not asset:
+            continue
+
+        live_price: Optional[Decimal] = None
+        try:
+            if asset.type == AssetType.CRYPTO:
+                quote = await market_service.get_crypto_price(asset.symbol)
+                if quote and quote.get("price_inr"):
+                    live_price = Decimal(str(quote["price_inr"]))
+            elif asset.type in (AssetType.STOCK, AssetType.ETF):
+                quote = await market_service.get_stock_quote(asset.symbol)
+                if not quote or not quote.get("price"):
+                    quote = await market_service.get_stock_quote(f"{asset.symbol}.NS")
+                if quote and quote.get("price"):
+                    live_price = Decimal(str(quote["price"]))
+        except Exception:
+            live_price = None
+
+        if live_price and live_price > 0:
+            asset.current_price = live_price
+            asset.price_updated_at = now
+            holding.current_price = live_price
+            holding.price_updated_at = now
+            holding.current_value = holding.quantity * live_price
+            holding.unrealized_pnl = holding.current_value - holding.total_invested
+            holding.unrealized_pnl_pct = (
+                (holding.unrealized_pnl / holding.total_invested * Decimal("100"))
+                if holding.total_invested > 0
+                else Decimal("0")
+            )
+            updated_count += 1
+
+    await db.commit()
+    return {"updated_count": updated_count, "total_holdings": len(holdings)}
 
 
 @router.get("/{portfolio_id}", response_model=PortfolioDetailResponse)

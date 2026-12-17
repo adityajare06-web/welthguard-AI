@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
@@ -29,6 +30,7 @@ interface Transaction {
 
 export function Dashboard() {
   const { user } = useAuth()
+  const [datePreset, setDatePreset] = useState<'all' | 'month' | '30d' | '90d'>('all')
 
   const {
     data: transactions,
@@ -60,12 +62,25 @@ export function Dashboard() {
     },
   })
 
+  const rawTxList: Transaction[] = Array.isArray(transactions) ? transactions : []
+  const txList = useMemo(() => {
+    if (datePreset === 'all') return rawTxList
+    const now = new Date()
+    let cutoff = new Date(0)
+    if (datePreset === 'month') {
+      cutoff = new Date(now.getFullYear(), now.getMonth(), 1)
+    } else if (datePreset === '30d') {
+      cutoff = new Date(now.getTime() - 30 * 86400000)
+    } else if (datePreset === '90d') {
+      cutoff = new Date(now.getTime() - 90 * 86400000)
+    }
+    return rawTxList.filter((t) => new Date(t.date) >= cutoff)
+  }, [rawTxList, datePreset])
+  const holdingList: any[] = Array.isArray(holdings) ? holdings : []
+
   if (transactionsLoading || portfoliosLoading || netWorthLoading) {
     return <LoadingSpinner fullScreen />
   }
-
-  const txList: Transaction[] = Array.isArray(transactions) ? transactions : []
-  const holdingList: any[] = Array.isArray(holdings) ? holdings : []
 
   const totalIncome = txList
     .filter((t) => t.type === 'income')
@@ -107,7 +122,28 @@ export function Dashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-lg bg-[#11141B] border border-white/[0.08] p-0.5 text-xs">
+            {[
+              { id: 'all', label: 'All Time' },
+              { id: 'month', label: 'This Month' },
+              { id: '30d', label: '30D' },
+              { id: '90d', label: '90D' },
+            ].map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setDatePreset(p.id as any)}
+                className={`px-2.5 py-1.5 rounded-md transition-colors ${
+                  datePreset === p.id
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium'
+                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
           <Link to="/chat" className="btn-secondary text-xs py-2 px-3.5">
             <MessageSquare className="w-3.5 h-3.5" />
             <span>Ask AI Analyst</span>

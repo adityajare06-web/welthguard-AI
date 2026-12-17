@@ -1,11 +1,13 @@
 """Chat API routes with AI integration."""
 
 from typing import Optional
-from uuid import uuid4
+from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from datetime import datetime, timezone
 from decimal import Decimal
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
 import json
 import re
 
@@ -13,7 +15,13 @@ from app.core.config import settings
 from app.core.database import get_db_session
 from app.core.security import decode_token, verify_token_type
 from app.core.exceptions import AuthenticationError
-from app.models.chat import ChatSession, ChatMessage, ChatRole
+from app.api.v1.deps import get_optional_user
+from app.models.user import User
+from app.models.chat import ChatSession, ChatMessage, ChatRole, ChatSessionStatus
+from app.models.transaction import Transaction, TransactionType
+from app.models.portfolio import Portfolio, Holding, Asset
+from app.models.networth import Property, CryptoWallet, Debt
+from app.models.investment import InvestmentGoal
 from app.services.investment_advisor import get_investment_advisor
 from app.services.market_data import get_market_data_service
 from app.services.ai_chat import generate_llm_response
@@ -46,13 +54,133 @@ class SendMessageRequest(BaseModel):
     content: str = Field(..., min_length=1, max_length=4000)
 
 
+async def _build_user_financial_context(db: AsyncSession, user: User) -> str:
+    """Summarize the authenticated user's real finances for personalized AI advice."""
+    lines = [f"Client: {user.full_name} (Risk Profile: {user.risk_profile.value if user.risk_profile else 'moderate'}, Currency: {user.currency})"]
+
+    # Transactions summary
+    tx_res = await db.execute(select(Transaction).where(Transaction.user_id == user.id))
+    txs = tx_res.scalars().all()
+    if txs:
+        inc = sum((t.amount for t in txs if t.type == TransactionType.INCOME), Decimal("0"))
+        exp = sum((t.amount for t in txs if t.type == TransactionType.EXPENSE), Decimal("0"))
+        lines.append(f"Cashflow ({len(txs)} txns): Total Income ₹{inc:,.0f}, Total Expenses ₹{exp:,.0f}, Net ₹{(inc - exp):,.0f}")
+
+    # Portfolio summary
+    p_res = await db.execute(select(Portfolio).where(Portfolio.user_id == user.id))
+    portfolios = p_res.scalars().all()
+    if portfolios:
+        p_ids = [p.id for p in portfolios]
+        h_res = await db.execute(select(Holding).where(Holding.portfolio_id.in_(p_ids)))
+        holdings = h_res.scalars().all()
+        if holdings:
+            total_val = sum((h.current_value or Decimal("0") for h in holdings), Decimal("0"))
+            holding_strs = []
+            for h in holdings[:5]:
+                asset = await db.get(Asset, h.asset_id)
+                sym = asset.symbol if asset else "ASSET"
+                holding_strs.append(f"{sym}: ₹{(h.current_value or 0):,.0f}")
+            lines.append(f"Portfolio ({len(holdings)} holdings, total ₹{total_val:,.0f}): " + ", ".join(holding_strs))
+
+    # Net Worth summary
+    props = (await db.execute(select(Property).where(Property.user_id == user.id))).scalars().all()
+    cryptos = (await db.execute(select(CryptoWallet).where(CryptoWallet.user_id == user.id))).scalars().all()
+    debts = (await db.execute(select(Debt).where(Debt.user_id == user.id))).scalars().all()
+    if props or cryptos or debts:
+        prop_val = sum((p.current_value for p in props), Decimal("0"))
+        crypto_val = sum((w.balance or Decimal("0") for w in cryptos), Decimal("0"))
+        debt_val = sum((d.outstanding_amount for d in debts), Decimal("0"))
+        lines.append(f"Balance Sheet: Properties ₹{prop_val:,.0f}, Crypto Units {crypto_val}, Liabilities/Debt ₹{debt_val:,.0f}")
+
+    # Goals summary
+    goals = (await db.execute(select(InvestmentGoal).where(InvestmentGoal.user_id == user.id))).scalars().all()
+    if goals:
+        goal_strs = [f"{g.name} (Target ₹{g.target_amount:,.0f})" for g in goals[:4]]
+        lines.append("Goals: " + ", ".join(goal_strs))
+
+    return "\n".join(lines)
+
+
+def _serialize_session(session: ChatSession) -> dict:
+    return {
+        "id": str(session.id),
+        "title": session.title,
+        "message_count": session.message_count,
+        "created_at": session.created_at.isoformat(),
+        "last_message_at": session.last_message_at.isoformat() if session.last_message_at else session.created_at.isoformat(),
+        "messages": [
+            {
+                "id": str(m.id),
+                "role": m.role.value,
+                "content": m.content,
+                "created_at": m.created_at.isoformat(),
+            }
+            for m in (session.messages or [])
+            if not m.is_deleted
+        ],
+    }
+
+
+async def _get_or_create_default_db_session(db: AsyncSession, user: User) -> ChatSession:
+    res = await db.execute(
+        select(ChatSession)
+        .where(ChatSession.user_id == user.id)
+        .order_by(desc(ChatSession.updated_at))
+        .limit(1)
+    )
+    session = res.scalar_one_or_none()
+    if not session:
+        now = datetime.now(timezone.utc)
+        session = ChatSession(
+            user_id=user.id,
+            title="Wealth Advisory",
+            status=ChatSessionStatus.ACTIVE,
+            message_count=1,
+            last_message_at=now,
+        )
+        db.add(session)
+        await db.flush()
+        welcome = ChatMessage(
+            session_id=session.id,
+            role=ChatRole.ASSISTANT,
+            content=f"Welcome back, {user.full_name.split()[0]}. I have access to your WealthGuard portfolio, cashflow, and goals. Ask me anything about your finances.",
+        )
+        db.add(welcome)
+        await db.commit()
+        await db.refresh(session)
+    return session
+
+
 @router.post("/sessions", response_model=dict)
 async def create_chat_session(
     body: Optional[CreateSessionRequest] = None,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """Create a new chat session."""
     try:
         title = (body.title if body and body.title else "New Chat").strip()
+        if current_user:
+            now = datetime.now(timezone.utc)
+            session = ChatSession(
+                user_id=current_user.id,
+                title=title,
+                status=ChatSessionStatus.ACTIVE,
+                message_count=1,
+                last_message_at=now,
+            )
+            db.add(session)
+            await db.flush()
+            welcome = ChatMessage(
+                session_id=session.id,
+                role=ChatRole.ASSISTANT,
+                content="Session started. Ask me about your portfolio, FD rates, SIPs, stocks, or financial goals.",
+            )
+            db.add(welcome)
+            await db.commit()
+            await db.refresh(session)
+            return _serialize_session(session)
+
         session_id = f"session_{uuid4().hex[:8]}"
         now = datetime.now(timezone.utc).isoformat()
         session = {
@@ -75,9 +203,35 @@ async def create_chat_session(
 
 
 @router.get("/sessions", response_model=dict)
-async def get_chat_sessions():
+async def get_chat_sessions(
+    db: AsyncSession = Depends(get_db_session),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
     """Get user's chat sessions."""
     try:
+        if current_user:
+            res = await db.execute(
+                select(ChatSession)
+                .where(ChatSession.user_id == current_user.id)
+                .order_by(desc(ChatSession.updated_at))
+            )
+            sessions = res.scalars().all()
+            if not sessions:
+                default_s = await _get_or_create_default_db_session(db, current_user)
+                sessions = [default_s]
+            return {
+                "sessions": [
+                    {
+                        "id": str(s.id),
+                        "title": s.title,
+                        "message_count": s.message_count,
+                        "created_at": s.created_at.isoformat(),
+                        "last_message_at": s.last_message_at.isoformat() if s.last_message_at else s.created_at.isoformat(),
+                    }
+                    for s in sessions
+                ]
+            }
+
         sessions = [
             {
                 "id": s["id"],
@@ -96,9 +250,25 @@ async def get_chat_sessions():
 @router.get("/sessions/{session_id}", response_model=dict)
 async def get_chat_session(
     session_id: str,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """Get chat session with messages."""
     try:
+        if current_user:
+            session = None
+            if session_id != "active":
+                try:
+                    sid = UUID(session_id)
+                    session = await db.get(ChatSession, sid)
+                    if session and session.user_id != current_user.id:
+                        session = None
+                except ValueError:
+                    session = None
+            if not session:
+                session = await _get_or_create_default_db_session(db, current_user)
+            return _serialize_session(session)
+
         session = _CHAT_SESSIONS.get(session_id) or _CHAT_SESSIONS["active"]
         return session
     except Exception as e:
@@ -109,11 +279,89 @@ async def get_chat_session(
 async def send_chat_message(
     session_id: str,
     body: SendMessageRequest,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """Send a message in a chat session."""
     try:
         advisor = await get_investment_advisor()
         market_service = await get_market_data_service()
+
+        local_context = await _generate_ai_response(
+            body.content, advisor, market_service
+        )
+        context_parts = []
+        if "I'm Wealth Guard AI" not in local_context:
+            context_parts.append(local_context)
+
+        if current_user:
+            session = None
+            if session_id != "active":
+                try:
+                    sid = UUID(session_id)
+                    session = await db.get(ChatSession, sid)
+                    if session and session.user_id != current_user.id:
+                        session = None
+                except ValueError:
+                    session = None
+            if not session:
+                session = await _get_or_create_default_db_session(db, current_user)
+
+            user_ctx = await _build_user_financial_context(db, current_user)
+            if user_ctx:
+                context_parts.append(user_ctx)
+
+            user_msg = ChatMessage(
+                session_id=session.id,
+                role=ChatRole.USER,
+                content=body.content,
+            )
+            db.add(user_msg)
+            await db.flush()
+
+            history = [
+                {"role": m.role.value, "content": m.content}
+                for m in (session.messages or [])
+                if not m.is_deleted
+            ]
+            history.append({"role": "user", "content": body.content})
+
+            llm_reply = await generate_llm_response(
+                user_message=body.content,
+                history=history,
+                financial_context="\n\n".join(context_parts),
+            )
+            response_text = llm_reply or local_context
+
+            assistant_msg = ChatMessage(
+                session_id=session.id,
+                role=ChatRole.ASSISTANT,
+                content=response_text,
+            )
+            db.add(assistant_msg)
+            session.message_count = (session.message_count or 0) + 2
+            session.last_message_at = datetime.now(timezone.utc)
+            await db.commit()
+            await db.refresh(user_msg)
+            await db.refresh(assistant_msg)
+
+            return {
+                "response": response_text,
+                "session_id": str(session.id),
+                "message_type": "ai_response",
+                "user_message": {
+                    "id": str(user_msg.id),
+                    "role": "user",
+                    "content": user_msg.content,
+                    "created_at": user_msg.created_at.isoformat(),
+                },
+                "assistant_message": {
+                    "id": str(assistant_msg.id),
+                    "role": "assistant",
+                    "content": assistant_msg.content,
+                    "created_at": assistant_msg.created_at.isoformat(),
+                },
+            }
 
         session = _CHAT_SESSIONS.get(session_id)
         if not session:
@@ -133,14 +381,10 @@ async def send_chat_message(
         }
         session["messages"].append(user_msg)
 
-        # Gather local financial context if relevant, then query free LLM
-        local_context = await _generate_ai_response(
-            body.content, advisor, market_service
-        )
         llm_reply = await generate_llm_response(
             user_message=body.content,
             history=session["messages"],
-            financial_context=local_context if "I'm Wealth Guard AI" not in local_context else "",
+            financial_context="\n\n".join(context_parts),
         )
         response_text = llm_reply or local_context
 

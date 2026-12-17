@@ -142,6 +142,7 @@ class ApiService {
   }
   async getPortfolio(id: string) { return this.get<any>(`/api/v1/portfolios/${id}`) }
   async getPortfolioAllocation() { return this.get<any>('/api/v1/portfolios/allocation') }
+  async syncPortfolioPrices() { return this.post<any>('/api/v1/portfolios/sync-prices') }
   async createPortfolio(data: any) { return this.post<any>('/api/v1/portfolios', data) }
   async addHolding(portfolioId: string, data: any) { return this.post<any>(`/api/v1/portfolios/${portfolioId}/holdings`, data) }
   async deleteHolding(portfolioId: string, holdingId: string) { return this.delete<any>(`/api/v1/portfolios/${portfolioId}/holdings/${holdingId}`) }

@@ -62,6 +62,19 @@ export function Portfolio() {
     },
   })
 
+  const syncPricesMutation = useMutation({
+    mutationFn: () => api.syncPortfolioPrices(),
+    onSuccess: (res: any) => {
+      refetchHoldings()
+      setErrMsg('')
+      setMsg(`Synced live prices for ${res?.updated_count ?? 0} of ${res?.total_holdings ?? 0} holdings.`)
+    },
+    onError: (err: any) => {
+      setMsg('')
+      setErrMsg(extractErr(err, 'Failed to sync live prices.'))
+    },
+  })
+
   if (holdingsLoading) return <LoadingSpinner fullScreen />
 
   const holdingList: any[] = Array.isArray(holdings) ? holdings : []
@@ -119,14 +132,25 @@ export function Portfolio() {
             <h3 className="text-sm font-semibold text-white">Holdings</h3>
             <p className="text-xs text-zinc-500 mt-0.5">{holdingList.length} positions</p>
           </div>
-          <button
-            type="button"
-            onClick={() => refetchHoldings()}
-            className="btn-outline py-1.5 px-3 text-xs"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => syncPricesMutation.mutate()}
+              disabled={syncPricesMutation.isPending}
+              className="btn-secondary py-1.5 px-3 text-xs"
+            >
+              <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{syncPricesMutation.isPending ? 'Syncing...' : 'Sync Live Prices'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => refetchHoldings()}
+              className="btn-outline py-1.5 px-3 text-xs"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
         <div className="p-0">
           {holdingList.length > 0 ? (
