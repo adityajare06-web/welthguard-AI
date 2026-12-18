@@ -45,14 +45,16 @@ logger = structlog.get_logger()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager."""
-    # Startup
+    import asyncio
     logger.info("starting_application", version=settings.APP_VERSION, environment=settings.ENVIRONMENT)
-    await init_db()
-    logger.info("database_initialized")
+    try:
+        await asyncio.wait_for(init_db(), timeout=8.0)
+        logger.info("database_initialized")
+    except Exception as e:
+        logger.warning("database_init_skipped", detail=str(e))
 
     yield
 
-    # Shutdown
     logger.info("shutting_down_application")
     await close_db()
     logger.info("database_closed")
