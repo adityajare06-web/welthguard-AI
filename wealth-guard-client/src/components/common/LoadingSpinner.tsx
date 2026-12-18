@@ -80,11 +80,7 @@ export function LoadingSpinner({
   overlay = false,
 }: LoadingSpinnerProps) {
   if (fullScreen) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[#0A0C10]/90 backdrop-blur-md z-50">
-        <CashCountingLoader />
-      </div>
-    )
+    return <PageSkeleton />
   }
 
   if (overlay) {
@@ -117,9 +113,32 @@ export function LoadingSpinner({
 }
 
 export function PageLoader() {
+  return <PageSkeleton />
+}
+
+export function PageSkeleton() {
   return (
-    <div className="flex items-center justify-center min-h-[400px]">
-      <CashCountingLoader />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-pulse">
+      <div className="space-y-2">
+        <div className="h-7 w-48 bg-white/[0.08] rounded-lg" />
+        <div className="h-4 w-72 bg-white/[0.05] rounded" />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="card p-5 space-y-3">
+            <div className="h-3.5 w-24 bg-white/[0.06] rounded" />
+            <div className="h-7 w-36 bg-white/[0.08] rounded" />
+          </div>
+        ))}
+      </div>
+      <div className="card p-6 space-y-4">
+        <div className="h-5 w-40 bg-white/[0.07] rounded" />
+        <div className="space-y-3">
+          {[0, 1, 2, 3, 4].map((row) => (
+            <div key={row} className="h-10 w-full bg-white/[0.04] rounded-lg" />
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
 import { api } from '@services/api'
-import { LoadingSpinner } from '@components/common/LoadingSpinner'
+import { PageSkeleton } from '@components/common/LoadingSpinner'
 
 export function OAuthCallback() {
   const navigate = useNavigate()
@@ -38,7 +38,7 @@ export function OAuthCallback() {
     finishOAuth()
   }, [navigate, setTokens, updateUser])
 
-  return <LoadingSpinner fullScreen />
+  return <PageSkeleton />
 }
 
 export default OAuthCallback

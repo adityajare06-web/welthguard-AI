@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { LoadingSpinner } from '@components/common/LoadingSpinner'
+import { CardSkeleton, ChartSkeleton } from '@components/common/LoadingSpinner'
 import { api } from '@services/api'
 import { Send, Plus, MessageSquare, AlertCircle, ImagePlus, X } from 'lucide-react'
 
@@ -209,7 +209,16 @@ export function Chat() {
   }, [messages.length])
 
   if (sessionsLoading || sessionLoading) {
-    return <LoadingSpinner fullScreen />
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-4">
+          <CardSkeleton count={4} />
+        </div>
+        <div className="lg:col-span-8">
+          <ChartSkeleton height={420} />
+        </div>
+      </div>
+    )
   }
 
   const sessionList: any[] = Array.isArray(sessions) ? sessions : []

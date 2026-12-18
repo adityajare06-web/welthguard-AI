@@ -1,6 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
-import { LoadingSpinner } from './LoadingSpinner'
+import { PageSkeleton } from './LoadingSpinner'
 
 interface ProtectedRouteProps {
   children: React.ReactNode
@@ -12,7 +12,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   const location = useLocation()
 
   if (!isInitialized) {
-    return <LoadingSpinner fullScreen />
+    return <PageSkeleton />
   }
 
   if (!isAuthenticated) {

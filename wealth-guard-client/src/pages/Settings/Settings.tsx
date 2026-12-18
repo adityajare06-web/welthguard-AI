@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTheme } from '@context/ThemeContext'
-import { LoadingSpinner } from '@components/common/LoadingSpinner'
+import { CardSkeleton } from '@components/common/LoadingSpinner'
 import { api } from '@services/api'
 
 export function Settings() {
@@ -31,7 +31,11 @@ export function Settings() {
   })
 
   if (profileLoading) {
-    return <LoadingSpinner fullScreen />
+    return (
+      <div className="max-w-4xl mx-auto">
+        <CardSkeleton count={3} />
+      </div>
+    )
   }
 
   const currentUser = profile || user

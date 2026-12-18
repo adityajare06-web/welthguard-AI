@@ -3,7 +3,7 @@ import { Suspense, lazy } from 'react'
 import { MainLayout } from '@components/layout/MainLayout'
 import { AuthLayout } from '@components/layout/AuthLayout'
 import { ProtectedRoute } from '@components/common/ProtectedRoute'
-import { LoadingSpinner } from '@components/common/LoadingSpinner'
+import { PageSkeleton } from '@components/common/LoadingSpinner'
 
 // Lazy load pages - simplified approach without explicit imports
 const Dashboard = lazy(() => import('@pages/Dashboard/Dashboard'))
@@ -24,7 +24,7 @@ const OAuthCallback = lazy(() => import('@pages/Auth/OAuthCallback'))
 
 function App() {
   return (
-    <Suspense fallback={<LoadingSpinner fullScreen />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Routes>
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<Login />} />
