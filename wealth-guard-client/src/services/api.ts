@@ -213,6 +213,12 @@ class ApiService {
   async triggerAccountRecurring(id: string, data: any = {}) {
     return this.post<any>(`/api/v1/accounts/${id}/run-recurring`, data)
   }
+  async syncAngelOne(id: string, data: { api_key: string; client_code: string; pin: string; totp: string }) {
+    return this.post<any>(`/api/v1/accounts/${id}/sync-angelone`, data)
+  }
+  async syncBrokerToken(id: string, data: { broker: 'dhan' | 'upstox'; access_token: string }) {
+    return this.post<any>(`/api/v1/accounts/${id}/sync-broker-token`, data)
+  }
 }
 
 export const api = new ApiService()

@@ -503,3 +503,263 @@ async def trigger_recurring_entry(
     await db.refresh(account)
 
     return {"transaction_amount": float(amount), "type": tx_type.value, "account": account.to_dict()}
+
+
+class AngelOneSyncRequest(BaseModel):
+    api_key: str = Field(..., min_length=4)
+    client_code: str = Field(..., min_length=2)
+    pin: str = Field(..., min_length=4, max_length=12)
+    totp: str = Field(..., min_length=6, max_length=8)
+
+
+class BrokerTokenSyncRequest(BaseModel):
+    broker: str = Field(..., pattern="^(dhan|upstox)$")
+    access_token: str = Field(..., min_length=10)
+
+
+async def _upsert_demat_holdings(
+    db: AsyncSession,
+    current_user: User,
+    account: Account,
+    platform_key: str,
+    rows: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Upsert live broker holdings into the user's default portfolio."""
+    p_res = await db.execute(select(Portfolio).where(Portfolio.user_id == current_user.id))
+    portfolio = p_res.scalars().first()
+    if not portfolio:
+        portfolio = Portfolio(user_id=current_user.id, name="Primary Portfolio", is_default=True)
+        db.add(portfolio)
+        await db.flush()
+
+    total_value = Decimal("0")
+    total_invested = Decimal("0")
+
+    for row in rows:
+        sym = str(row["symbol"]).strip().upper()
+        qty = Decimal(str(row["quantity"]))
+        avg_price = Decimal(str(row["avg_price"]))
+        ltp = Decimal(str(row.get("ltp") or avg_price))
+        if not sym or qty <= 0:
+            continue
+
+        a_res = await db.execute(select(Asset).where(Asset.symbol == sym))
+        asset = a_res.scalars().first()
+        if not asset:
+            exch = AssetExchange.BSE if str(row.get("exchange", "")).upper() == "BSE" else AssetExchange.NSE
+            asset = Asset(
+                symbol=sym,
+                name=sym,
+                type=AssetType.STOCK,
+                exchange=exch,
+                currency="INR",
+                current_price=ltp,
+            )
+            db.add(asset)
+            await db.flush()
+        else:
+            asset.current_price = ltp
+            asset.price_updated_at = datetime.now(timezone.utc)
+
+        invested = (qty * avg_price).quantize(Decimal("0.01"))
+        curr_val = (qty * ltp).quantize(Decimal("0.01"))
+        pnl = (curr_val - invested).quantize(Decimal("0.01"))
+        pnl_pct = ((pnl / invested) * Decimal("100")).quantize(Decimal("0.01")) if invested > 0 else Decimal("0")
+
+        h_res = await db.execute(
+            select(Holding).where(
+                Holding.portfolio_id == portfolio.id,
+                Holding.asset_id == asset.id,
+                Holding.platform == platform_key,
+            )
+        )
+        holding = h_res.scalars().first()
+        if holding:
+            holding.quantity = qty
+            holding.avg_buy_price = avg_price
+            holding.total_invested = invested
+            holding.current_price = ltp
+            holding.current_value = curr_val
+            holding.unrealized_pnl = pnl
+            holding.unrealized_pnl_pct = pnl_pct
+            holding.price_updated_at = datetime.now(timezone.utc)
+        else:
+            holding = Holding(
+                portfolio_id=portfolio.id,
+                asset_id=asset.id,
+                quantity=qty,
+                avg_buy_price=avg_price,
+                total_invested=invested,
+                current_price=ltp,
+                current_value=curr_val,
+                unrealized_pnl=pnl,
+                unrealized_pnl_pct=pnl_pct,
+                platform=platform_key,
+                price_updated_at=datetime.now(timezone.utc),
+            )
+            db.add(holding)
+
+        total_value += curr_val
+        total_invested += invested
+
+    account.balance = total_value
+    account.sync_enabled = True
+    account.sync_error = None
+    account.last_synced_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(account)
+
+    return {
+        "synced_count": len(rows),
+        "total_value": float(total_value),
+        "total_invested": float(total_invested),
+        "total_pnl": float(total_value - total_invested),
+        "account": account.to_dict(),
+    }
+
+
+@router.post("/{account_id}/sync-angelone")
+async def sync_angel_one_holdings(
+    account_id: UUID,
+    payload: AngelOneSyncRequest,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Connect Angel One SmartAPI and pull live Demat holdings directly."""
+    account = await db.get(Account, account_id)
+    if not account or account.user_id != current_user.id:
+        raise NotFoundError("Account not found")
+
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-UserType": "USER",
+        "X-SourceID": "WEB",
+        "X-ClientLocalIP": "127.0.0.1",
+        "X-ClientPublicIP": "127.0.0.1",
+        "X-MACAddress": "00:00:00:00:00:00",
+        "X-PrivateKey": payload.api_key.strip(),
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=18.0) as client:
+            login_res = await client.post(
+                "https://apiconnect.angelone.in/rest/auth/angelbroking/user/v1/loginByPassword",
+                headers=headers,
+                json={
+                    "clientcode": payload.client_code.strip(),
+                    "password": payload.pin.strip(),
+                    "totp": payload.totp.strip(),
+                },
+            )
+            login_json = login_res.json()
+            if not login_json.get("status"):
+                raise ValidationError(login_json.get("message") or "Angel One SmartAPI login failed.")
+
+            jwt_token = (login_json.get("data") or {}).get("jwtToken")
+            if not jwt_token:
+                raise ValidationError("Angel One SmartAPI did not return a session token.")
+
+            auth_headers = {**headers, "Authorization": f"Bearer {jwt_token}"}
+            hold_res = await client.get(
+                "https://apiconnect.angelone.in/rest/secure/angelbroking/portfolio/v1/getAllHolding",
+                headers=auth_headers,
+            )
+            hold_json = hold_res.json()
+            if not hold_json.get("status"):
+                hold_res = await client.get(
+                    "https://apiconnect.angelone.in/rest/secure/angelbroking/portfolio/v1/getHolding",
+                    headers=auth_headers,
+                )
+                hold_json = hold_res.json()
+                if not hold_json.get("status"):
+                    raise ValidationError(hold_json.get("message") or "Could not fetch Angel One holdings.")
+
+            raw_data = hold_json.get("data")
+            raw_holdings = raw_data.get("holdings", []) if isinstance(raw_data, dict) else (raw_data or [])
+    except ValidationError as ve:
+        account.sync_error = str(ve.detail)[:300]
+        await db.commit()
+        raise
+    except Exception as exc:
+        account.sync_error = str(exc)[:300]
+        await db.commit()
+        raise ValidationError(f"Angel One SmartAPI error: {exc}")
+
+    parsed: List[Dict[str, Any]] = []
+    for h in raw_holdings:
+        qty = _parse_num(h.get("quantity") or h.get("realisedquantity") or 0)
+        if qty <= 0:
+            continue
+        sym = str(h.get("tradingsymbol") or "").replace("-EQ", "").strip().upper()
+        avg_price = _parse_num(h.get("averageprice") or 0)
+        ltp = _parse_num(h.get("ltp") or avg_price)
+        if sym:
+            parsed.append({
+                "symbol": sym,
+                "quantity": qty,
+                "avg_price": avg_price,
+                "ltp": ltp,
+                "exchange": h.get("exchange", "NSE"),
+            })
+
+    meta = _parse_meta(account.notes)
+    meta.update({"broker": "angel_one", "client_code": payload.client_code.strip()})
+    account.notes = json.dumps(meta)
+    if not account.account_number:
+        account.account_number = payload.client_code.strip()
+
+    return await _upsert_demat_holdings(db, current_user, account, "angel_one", parsed)
+
+
+@router.post("/{account_id}/sync-broker-token")
+async def sync_broker_token_holdings(
+    account_id: UUID,
+    payload: BrokerTokenSyncRequest,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Pull live Demat holdings using a Dhan or Upstox read-only access token."""
+    account = await db.get(Account, account_id)
+    if not account or account.user_id != current_user.id:
+        raise NotFoundError("Account not found")
+
+    broker = payload.broker.lower()
+    token = payload.access_token.strip()
+    parsed: List[Dict[str, Any]] = []
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            if broker == "dhan":
+                res = await client.get(
+                    "https://api.dhan.co/v2/holdings",
+                    headers={"access-token": token, "Content-Type": "application/json"},
+                )
+                res.raise_for_status()
+                items = res.json() if isinstance(res.json(), list) else res.json().get("data", [])
+                for h in items:
+                    qty = _parse_num(h.get("totalQty") or h.get("availableQty") or 0)
+                    sym = str(h.get("tradingSymbol") or "").replace("-EQ", "").strip().upper()
+                    avg_price = _parse_num(h.get("avgCostPrice") or 0)
+                    if sym and qty > 0:
+                        parsed.append({"symbol": sym, "quantity": qty, "avg_price": avg_price, "ltp": avg_price, "exchange": h.get("exchange", "NSE")})
+            else:
+                res = await client.get(
+                    "https://api.upstox.com/v2/portfolio/long-term-holdings",
+                    headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+                )
+                res.raise_for_status()
+                items = (res.json() or {}).get("data", [])
+                for h in items:
+                    qty = _parse_num(h.get("quantity") or 0)
+                    sym = str(h.get("trading_symbol") or h.get("tradingsymbol") or "").strip().upper()
+                    avg_price = _parse_num(h.get("average_price") or 0)
+                    ltp = _parse_num(h.get("last_price") or avg_price)
+                    if sym and qty > 0:
+                        parsed.append({"symbol": sym, "quantity": qty, "avg_price": avg_price, "ltp": ltp, "exchange": h.get("exchange", "NSE")})
+    except Exception as exc:
+        account.sync_error = str(exc)[:300]
+        await db.commit()
+        raise ValidationError(f"{broker.title()} API sync failed: {exc}")
+
+    return await _upsert_demat_holdings(db, current_user, account, broker, parsed)

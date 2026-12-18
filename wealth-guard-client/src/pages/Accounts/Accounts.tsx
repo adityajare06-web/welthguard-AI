@@ -84,6 +84,11 @@ export function Accounts() {
   const [importTarget, setImportTarget] = useState<any | null>(null)
   const [rawImportText, setRawImportText] = useState('')
 
+  const [brokerSyncTarget, setBrokerSyncTarget] = useState<any | null>(null)
+  const [brokerMode, setBrokerMode] = useState<'angel_one' | 'dhan' | 'upstox'>('angel_one')
+  const [angelForm, setAngelForm] = useState({ api_key: '', client_code: '', pin: '', totp: '' })
+  const [brokerToken, setBrokerToken] = useState('')
+
   const { data: accounts, isLoading, refetch } = useQuery({
     queryKey: ['connected-accounts', user?.id],
     queryFn: () => api.getAccounts(),
@@ -170,6 +175,43 @@ export function Accounts() {
     onError: (err: any) => {
       setMsg('')
       setErrMsg(err?.response?.data?.detail || 'Failed to post recurring entry.')
+    },
+  })
+
+  const syncAngelOneMut = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => api.syncAngelOne(id, data),
+    onSuccess: (res: any) => {
+      refetch()
+      setBrokerSyncTarget(null)
+      setAngelForm((p) => ({ ...p, pin: '', totp: '' }))
+      setErrMsg('')
+      setMsg(
+        `Synced ${res.synced_count} live holdings from Angel One (Value ₹${Number(res.total_value || 0).toLocaleString('en-IN')}).`
+      )
+      triggerBurst()
+    },
+    onError: (err: any) => {
+      setMsg('')
+      setErrMsg(err?.response?.data?.detail || 'Angel One SmartAPI sync failed.')
+    },
+  })
+
+  const syncBrokerTokenMut = useMutation({
+    mutationFn: ({ id, broker, access_token }: { id: string; broker: 'dhan' | 'upstox'; access_token: string }) =>
+      api.syncBrokerToken(id, { broker, access_token }),
+    onSuccess: (res: any) => {
+      refetch()
+      setBrokerSyncTarget(null)
+      setBrokerToken('')
+      setErrMsg('')
+      setMsg(
+        `Synced ${res.synced_count} live holdings (Value ₹${Number(res.total_value || 0).toLocaleString('en-IN')}).`
+      )
+      triggerBurst()
+    },
+    onError: (err: any) => {
+      setMsg('')
+      setErrMsg(err?.response?.data?.detail || 'Broker API sync failed.')
     },
   })
 
@@ -527,6 +569,27 @@ export function Accounts() {
 
                   {/* Quick Auto-Sync Actions */}
                   <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/[0.06]">
+                    {acc.type === 'demat' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const inst = String(acc.institution || '').toLowerCase()
+                          setBrokerMode(
+                            inst.includes('dhan') ? 'dhan' : inst.includes('upstox') ? 'upstox' : 'angel_one'
+                          )
+                          setAngelForm((p) => ({
+                            ...p,
+                            client_code: meta.client_code || acc.account_number_masked || p.client_code,
+                          }))
+                          setBrokerSyncTarget(acc)
+                        }}
+                        className="btn-primary text-xs py-1.5 px-3"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Sync Live Broker API</span>
+                      </button>
+                    )}
+
                     {canCryptoSync && (
                       <button
                         type="button"
@@ -657,6 +720,169 @@ export function Accounts() {
                 {importStatementMut.isPending ? 'Importing...' : 'Run Auto-Import'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live Indian Broker API Sync Modal (Angel One SmartAPI / Dhan / Upstox) */}
+      {brokerSyncTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="card w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-semibold text-white">
+                  Live Broker Sync — {brokerSyncTarget.name}
+                </h3>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Pull live Demat holdings directly via official broker APIs.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBrokerSyncTarget(null)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#09090C] border border-white/[0.08]">
+              {[
+                { id: 'angel_one', label: 'Angel One' },
+                { id: 'dhan', label: 'Dhan' },
+                { id: 'upstox', label: 'Upstox' },
+              ].map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => setBrokerMode(b.id as any)}
+                  className={`py-1.5 text-xs font-medium rounded-lg transition-colors ${
+                    brokerMode === b.id ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+
+            {brokerMode === 'angel_one' ? (
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-400 mb-1">
+                    SmartAPI Key (from smartapi.angelbroking.com)
+                  </label>
+                  <input
+                    type="text"
+                    className="input font-mono text-xs"
+                    placeholder="e.g. a1b2c3d4"
+                    value={angelForm.api_key}
+                    onChange={(e) => setAngelForm({ ...angelForm, api_key: e.target.value })}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-400 mb-1">Client ID</label>
+                    <input
+                      type="text"
+                      className="input font-mono text-xs uppercase"
+                      placeholder="e.g. A123456"
+                      value={angelForm.client_code}
+                      onChange={(e) => setAngelForm({ ...angelForm, client_code: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-400 mb-1">Trading PIN (MPIN)</label>
+                    <input
+                      type="password"
+                      className="input font-mono text-xs"
+                      placeholder="••••"
+                      value={angelForm.pin}
+                      onChange={(e) => setAngelForm({ ...angelForm, pin: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-zinc-400 mb-1">
+                    6-Digit Authenticator TOTP
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={8}
+                    className="input font-mono text-xs"
+                    placeholder="123456"
+                    value={angelForm.totp}
+                    onChange={(e) => setAngelForm({ ...angelForm, totp: e.target.value })}
+                  />
+                </div>
+                <p className="text-[11px] text-zinc-500">
+                  PIN &amp; TOTP are used once for this sync and never stored in our database.
+                </p>
+                <div className="flex justify-end gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setBrokerSyncTarget(null)}
+                    className="btn-secondary text-xs py-2 px-4"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      !angelForm.api_key ||
+                      !angelForm.client_code ||
+                      !angelForm.pin ||
+                      !angelForm.totp ||
+                      syncAngelOneMut.isPending
+                    }
+                    onClick={() => syncAngelOneMut.mutate({ id: brokerSyncTarget.id, data: angelForm })}
+                    className="btn-primary text-xs py-2 px-4"
+                  >
+                    {syncAngelOneMut.isPending ? 'Syncing Angel One...' : 'Sync Live Holdings'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-400 mb-1">
+                    {brokerMode === 'dhan' ? 'Dhan Access Token' : 'Upstox Bearer Access Token'}
+                  </label>
+                  <textarea
+                    rows={3}
+                    className="input font-mono text-xs"
+                    placeholder="Paste your read-only broker access token"
+                    value={brokerToken}
+                    onChange={(e) => setBrokerToken(e.target.value)}
+                  />
+                </div>
+                <p className="text-[11px] text-zinc-500">
+                  Token is used once to pull holdings and is never stored in the database.
+                </p>
+                <div className="flex justify-end gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setBrokerSyncTarget(null)}
+                    className="btn-secondary text-xs py-2 px-4"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!brokerToken.trim() || syncBrokerTokenMut.isPending}
+                    onClick={() =>
+                      syncBrokerTokenMut.mutate({
+                        id: brokerSyncTarget.id,
+                        broker: brokerMode as 'dhan' | 'upstox',
+                        access_token: brokerToken,
+                      })
+                    }
+                    className="btn-primary text-xs py-2 px-4"
+                  >
+                    {syncBrokerTokenMut.isPending ? 'Syncing...' : 'Sync Live Holdings'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
