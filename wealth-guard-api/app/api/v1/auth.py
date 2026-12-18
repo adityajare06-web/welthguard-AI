@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -266,6 +267,33 @@ async def get_current_user_info(
     current_user: User = Depends(get_current_user),
 ):
     """Get current user profile."""
+    return current_user.to_dict(exclude={"password_hash"})
+
+
+class UserProfileUpdate(BaseModel):
+    full_name: Optional[str] = Field(None, min_length=1, max_length=255)
+    phone: Optional[str] = Field(None, max_length=20)
+    risk_profile: Optional[RiskProfile] = None
+    annual_income: Optional[float] = Field(None, ge=0)
+    currency: Optional[str] = Field(None, min_length=3, max_length=3)
+    theme: Optional[str] = Field(None, pattern="^(light|dark|system)$")
+    notifications_enabled: Optional[bool] = None
+
+
+@router.put("/me")
+async def update_current_user_profile(
+    payload: UserProfileUpdate,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Update current user profile & preferences."""
+    data = payload.model_dump(exclude_unset=True)
+    if "phone" in data and data["phone"] == "":
+        data["phone"] = None
+    for key, val in data.items():
+        setattr(current_user, key, val)
+    await db.commit()
+    await db.refresh(current_user)
     return current_user.to_dict(exclude={"password_hash"})
 
 

@@ -10,6 +10,7 @@ interface User {
   email_verified: boolean
   kyc_status: string
   risk_profile: string
+  annual_income?: number
   currency: string
   language: string
   theme: string

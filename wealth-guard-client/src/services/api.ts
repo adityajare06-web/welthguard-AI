@@ -219,6 +219,9 @@ class ApiService {
   async syncBrokerToken(id: string, data: { broker: 'dhan' | 'upstox'; access_token: string }) {
     return this.post<any>(`/api/v1/accounts/${id}/sync-broker-token`, data)
   }
+  async updateProfile(data: any) {
+    return this.put<any>('/api/v1/auth/me', data)
+  }
 }
 
 export const api = new ApiService()
