@@ -13,7 +13,7 @@ export function Login() {
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
-  const { login, demoLogin } = useAuth()
+  const { login } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
@@ -32,18 +32,6 @@ export function Login() {
     } catch (error: any) {
       setLoading(false)
       setErrorMsg(error.message || 'Unable to sign in. Please verify your credentials.')
-    }
-  }
-
-  const handleDemoLogin = async () => {
-    setLoading(true)
-    setErrorMsg('')
-    try {
-      await demoLogin()
-      navigate('/dashboard')
-    } catch {
-      setLoading(false)
-      setErrorMsg('Demo workspace sign-in failed.')
     }
   }
 
@@ -152,14 +140,6 @@ export function Login() {
 
       <div className="space-y-2.5">
         <OAuthButtons disabled={loading} />
-        <button
-          onClick={handleDemoLogin}
-          type="button"
-          disabled={loading}
-          className="btn-outline w-full py-2.5 text-xs"
-        >
-          Explore Demo Workspace
-        </button>
       </div>
 
       <p className="mt-6 text-center text-sm text-zinc-400">

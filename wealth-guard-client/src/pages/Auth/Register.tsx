@@ -13,7 +13,7 @@ export function Register() {
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
-  const { register, demoLogin } = useAuth()
+  const { register } = useAuth()
   const navigate = useNavigate()
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -35,18 +35,6 @@ export function Register() {
     } catch (error: any) {
       setLoading(false)
       setErrorMsg(error.message || 'Unable to create account. Please try again.')
-    }
-  }
-
-  const handleDemoLogin = async () => {
-    setLoading(true)
-    setErrorMsg('')
-    try {
-      await demoLogin()
-      navigate('/dashboard')
-    } catch {
-      setLoading(false)
-      setErrorMsg('Demo workspace sign-in failed.')
     }
   }
 
@@ -191,14 +179,6 @@ export function Register() {
 
       <div className="space-y-2.5">
         <OAuthButtons disabled={loading} />
-        <button
-          onClick={handleDemoLogin}
-          type="button"
-          disabled={loading}
-          className="btn-outline w-full py-2.5 text-xs"
-        >
-          Explore Demo Workspace
-        </button>
       </div>
 
       <p className="mt-6 text-center text-sm text-zinc-400">

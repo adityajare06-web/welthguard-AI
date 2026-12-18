@@ -33,7 +33,6 @@ interface AuthContextType extends AuthState {
   login: (email: string, password: string, mfaToken?: string) => Promise<void>
   register: (data: RegisterData) => Promise<void>
   logout: () => Promise<void>
-  demoLogin: () => Promise<void>
   refreshAccessToken: () => Promise<boolean>
   updateUser: (data: Partial<User>) => void
   setTokens: (accessToken: string, refreshToken: string) => void
@@ -206,97 +205,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const demoLogin = useCallback(async () => {
-    setState(prev => ({ ...prev, isLoading: true }))
-
-    const demoUser: User = {
-      id: 'demo-user-123',
-      email: 'aditya.jare06@gmail.com',
-      full_name: 'Aditya Jare',
-      phone_verified: true,
-      email_verified: true,
-      kyc_status: 'VERIFIED',
-      risk_profile: 'MODERATE',
-      currency: 'INR',
-      language: 'en',
-      theme: 'dark',
-      notifications_enabled: true,
-      role: 'USER',
-      is_active: true,
-      created_at: new Date().toISOString(),
-    }
-
-    const demoAccessToken = 'demo-access-token'
-    const demoRefreshToken = 'demo-refresh-token'
-
-    // Try backend registration/login first; fallback to local demo if backend is offline
-    try {
-      const response = await api.post('/api/v1/auth/login', {
-        email: 'aditya.jare06@gmail.com',
-        password: 'Password123!',
-      })
-      const data = (response as any)?.data || response
-      if (data.access_token) {
-        localStorage.setItem(TOKEN_KEY, data.access_token)
-        localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh_token)
-        localStorage.setItem(USER_KEY, JSON.stringify(data.user))
-        setState({
-          user: data.user,
-          accessToken: data.access_token,
-          refreshToken: data.refresh_token,
-          isAuthenticated: true,
-          isLoading: false,
-          isInitialized: true,
-        })
-        return
-      }
-    } catch {
-      // If user doesn't exist on backend yet, auto register them
-      try {
-        const response = await api.post('/api/v1/auth/register', {
-          email: 'aditya.jare06@gmail.com',
-          password: 'Password123!',
-          full_name: 'Aditya Jare',
-        })
-        const data = (response as any)?.data || response
-        if (data.access_token) {
-          localStorage.setItem(TOKEN_KEY, data.access_token)
-          localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh_token)
-          localStorage.setItem(USER_KEY, JSON.stringify(data.user))
-          setState({
-            user: data.user,
-            accessToken: data.access_token,
-            refreshToken: data.refresh_token,
-            isAuthenticated: true,
-            isLoading: false,
-            isInitialized: true,
-          })
-          return
-        }
-      } catch {
-        // Fallback to local demo mode so user is never blocked
-      }
-    }
-
-    // Local demo fallback
-    localStorage.setItem(TOKEN_KEY, demoAccessToken)
-    localStorage.setItem(REFRESH_TOKEN_KEY, demoRefreshToken)
-    localStorage.setItem(USER_KEY, JSON.stringify(demoUser))
-    setState({
-      user: demoUser,
-      accessToken: demoAccessToken,
-      refreshToken: demoRefreshToken,
-      isAuthenticated: true,
-      isLoading: false,
-      isInitialized: true,
-    })
-  }, [])
-
   const logout = useCallback(async () => {
     const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY)
 
     try {
-      if (refreshToken && refreshToken !== 'demo-refresh-token') {
+      if (refreshToken) {
         await api.post('/api/v1/auth/logout', { refresh_token: refreshToken })
       }
     } catch {
@@ -321,7 +234,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
-      demoLogin,
       refreshAccessToken,
       updateUser,
       setTokens,
