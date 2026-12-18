@@ -4,6 +4,7 @@ import { SidebarNav } from './SidebarNav'
 import { TopBar } from './TopBar'
 import { TopProgressBar } from '@components/common/TopProgressBar'
 import { FloatingToolbar } from '@components/common/FloatingToolbar'
+import { AmbientBackground } from '@components/common/AmbientBackground'
 import { useAuth } from '@context/AuthContext'
 import { useTheme } from '@context/ThemeContext'
 import { api } from '@services/api'
@@ -30,7 +31,8 @@ export function MainLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#050507] text-zinc-100 font-sans elastic-scroll">
+    <div className="relative flex min-h-screen text-zinc-100 font-sans elastic-scroll">
+      <AmbientBackground />
       <TopProgressBar />
       <SidebarNav
         user={user}

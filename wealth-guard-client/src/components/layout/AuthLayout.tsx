@@ -2,6 +2,7 @@ import { Outlet, Navigate } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
 import { BrandLogo } from '@components/common/BrandLogo'
 import { SpatialVaultScene } from '@components/common/SpatialVaultScene'
+import { AmbientBackground } from '@components/common/AmbientBackground'
 import { Lock, ShieldCheck } from 'lucide-react'
 
 export function AuthLayout() {
@@ -12,9 +13,10 @@ export function AuthLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-[#050507] text-zinc-100 grid grid-cols-1 lg:grid-cols-12">
+    <div className="relative min-h-screen text-zinc-100 grid grid-cols-1 lg:grid-cols-12">
+      <AmbientBackground />
       {/* Left Monochrome Architectural Panel */}
-      <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-[#09090C] border-r border-white/[0.08] p-10 xl:p-12 relative overflow-hidden">
+      <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-[#09090C]/80 backdrop-blur-xl border-r border-white/[0.08] p-10 xl:p-12 relative overflow-hidden">
         {/* Subtle architectural grid */}
         <div
           className="absolute inset-0 pointer-events-none opacity-[0.03]"

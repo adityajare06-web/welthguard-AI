@@ -41,7 +41,7 @@ export function Settings() {
   const currentUser = profile || user
 
   return (
-    <div className="space-y-6 bg-[#090B10] max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto">
       {successMsg && (
         <div className="p-4 rounded-xl rounded-ltr-none border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 text-sm flex items-center gap-3 animate-fade-in">
           <span className="font-medium">{successMsg}</span>

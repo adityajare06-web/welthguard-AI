@@ -134,7 +134,7 @@ export function Login() {
           <div className="w-full border-t border-white/[0.08]" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-[#0A0C10] px-3 text-zinc-500">or</span>
+          <span className="bg-[#0C0C0F] px-3 text-zinc-500">or</span>
         </div>
       </div>
 
