@@ -32,8 +32,8 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/mfa-setup" element={<MFASetup />} />
-          <Route path="/oauth/callback" element={<OAuthCallback />} />
         </Route>
+        <Route path="/oauth/callback" element={<OAuthCallback />} />
 
         <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />

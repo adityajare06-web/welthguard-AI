@@ -1,8 +1,8 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+import { API_BASE_URL } from '@services/api'
 
 export function OAuthButtons({ disabled = false }: { disabled?: boolean }) {
   const startOAuth = (provider: 'google' | 'github') => {
-    window.location.href = `${API_BASE}/api/v1/auth/oauth/${provider}`
+    window.location.href = `${API_BASE_URL}/api/v1/auth/oauth/${provider}`
   }
 
   return (
