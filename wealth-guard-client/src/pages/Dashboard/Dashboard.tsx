@@ -5,6 +5,7 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { CardSkeleton, ChartSkeleton, TableSkeleton } from '@components/common/LoadingSpinner'
 import { EmptyState } from '@components/common/EmptyState'
 import { HoldToConfirmButton } from '@components/common/HoldToConfirmButton'
+import { TiltCard } from '@components/common/TiltCard'
 import { api } from '@services/api'
 import { CashFlowSankey } from '@components/dashboard/CashFlowSankey'
 import { SpendingDonutAndPayees } from '@components/dashboard/SpendingDonutAndPayees'
@@ -163,9 +164,9 @@ export function Dashboard() {
         </div>
       </div>
 
-      {/* Top 4 KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card p-4 flex items-center gap-3.5">
+      {/* Top 4 KPI Grid (3D Interactive Spatial Cards) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 scene-3d">
+        <TiltCard className="p-4 flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
             <ArrowUpRight className="w-5 h-5 text-emerald-400" />
           </div>
@@ -176,9 +177,9 @@ export function Dashboard() {
             </p>
             <p className="text-[11px] text-zinc-500">Recorded inflows</p>
           </div>
-        </div>
+        </TiltCard>
 
-        <div className="card p-4 flex items-center gap-3.5">
+        <TiltCard className="p-4 flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center shrink-0">
             <ArrowDownRight className="w-5 h-5 text-rose-400" />
           </div>
@@ -189,9 +190,9 @@ export function Dashboard() {
             </p>
             <p className="text-[11px] text-zinc-500">Direct expenses</p>
           </div>
-        </div>
+        </TiltCard>
 
-        <div className="card p-4 flex items-center gap-3.5">
+        <TiltCard className="p-4 flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
             <Wallet className="w-5 h-5 text-emerald-400" />
           </div>
@@ -208,14 +209,14 @@ export function Dashboard() {
               Net Worth ₹{netWorthVal.toLocaleString('en-IN')}
             </p>
           </div>
-        </div>
+        </TiltCard>
 
-        <div className="card p-4 flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
+        <TiltCard className="p-4 flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
             {portfolioValue > 0 ? (
-              <TrendingUp className="w-5 h-5 text-indigo-400" />
+              <TrendingUp className="w-5 h-5 text-amber-400" />
             ) : (
-              <Percent className="w-5 h-5 text-indigo-400" />
+              <Percent className="w-5 h-5 text-amber-400" />
             )}
           </div>
           <div className="min-w-0">
@@ -231,7 +232,7 @@ export function Dashboard() {
               {portfolioValue > 0 ? `${savingsRate}% savings rate` : 'Of total inflows'}
             </p>
           </div>
-        </div>
+        </TiltCard>
       </div>
 
       {/* Cash Flow Super-Card + 5-Pill Strip + Sankey */}

@@ -1,7 +1,8 @@
 import { Outlet, Navigate } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
 import { BrandLogo } from '@components/common/BrandLogo'
-import { Lock, ShieldCheck, ArrowUpRight } from 'lucide-react'
+import { SpatialVaultScene } from '@components/common/SpatialVaultScene'
+import { Lock, ShieldCheck } from 'lucide-react'
 
 export function AuthLayout() {
   const { isAuthenticated } = useAuth()
@@ -43,31 +44,8 @@ export function AuthLayout() {
             </p>
           </div>
 
-          {/* Minimalist Portfolio Snapshot Card */}
-          <div className="rounded-xl bg-[#11141B] border border-white/[0.08] p-5 space-y-4 max-w-md">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-400">Consolidated Net Worth</span>
-              <span className="inline-flex items-center gap-1 text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                <ArrowUpRight className="w-3 h-3" />
-                +14.8% YTD
-              </span>
-            </div>
-            <div className="text-2xl font-mono font-semibold tracking-tight text-white tabular-nums">
-              ₹48,92,400.00
-            </div>
-            <div className="space-y-2">
-              <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden flex">
-                <div className="h-full bg-emerald-500 w-[52%]" />
-                <div className="h-full bg-zinc-300 w-[28%]" />
-                <div className="h-full bg-zinc-600 w-[20%]" />
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-zinc-400 font-mono">
-                <span>Equities 52%</span>
-                <span>Fixed Income 28%</span>
-                <span>Liquid 20%</span>
-              </div>
-            </div>
-          </div>
+          {/* Interactive 3D Spatial Wealth Vault Scene */}
+          <SpatialVaultScene />
         </div>
 
         {/* Bottom Security Posture */}
@@ -90,7 +68,7 @@ export function AuthLayout() {
           <BrandLogo size="sm" badge="Private" />
         </div>
 
-        <div className="w-full max-w-[400px]">
+        <div className="w-full max-w-[420px] card p-6 sm:p-8">
           <Outlet />
         </div>
       </main>

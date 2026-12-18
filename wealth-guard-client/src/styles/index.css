@@ -37,16 +37,23 @@
 
   body {
     background-color: var(--color-bg);
+    background-image:
+      radial-gradient(900px 500px at 15% -10%, rgba(16, 185, 129, 0.08), transparent 60%),
+      radial-gradient(700px 420px at 85% 0%, rgba(245, 158, 11, 0.06), transparent 60%);
+    background-attachment: fixed;
     color: var(--color-text);
     @apply antialiased selection:bg-emerald-500/20 selection:text-emerald-200 transition-colors duration-200;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
     overscroll-behavior-y: bounce;
   }
 
   /* Light mode overrides for dark-first utility classes */
   html.light body {
-    background-color: #F4F5F7;
+    background-color: #F1F5F9;
+    background-image:
+      radial-gradient(900px 500px at 15% -10%, rgba(16, 185, 129, 0.07), transparent 60%),
+      radial-gradient(700px 420px at 85% 0%, rgba(245, 158, 11, 0.06), transparent 60%);
     color: #0f172a;
   }
 
@@ -94,11 +101,13 @@
   }
 
   .btn-primary {
-    @apply btn bg-zinc-100 text-zinc-950 hover:bg-white font-semibold shadow-sm;
+    @apply btn bg-zinc-100 text-zinc-950 hover:bg-white font-semibold;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 20px -6px rgba(0, 0, 0, 0.5);
   }
 
   .btn-secondary {
-    @apply btn bg-[#171B24] text-zinc-200 hover:bg-[#1E232F] border border-white/[0.08];
+    @apply btn bg-[#171B24]/90 text-zinc-200 hover:bg-[#1E232F] border border-white/[0.1] backdrop-blur-md;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 16px -8px rgba(0, 0, 0, 0.55);
   }
 
   .btn-outline {
@@ -110,7 +119,36 @@
   }
 
   .card {
-    @apply bg-[#11141B] rounded-xl border border-white/[0.08] overflow-hidden transition-colors duration-150 hover:border-white/[0.12];
+    @apply bg-[#11141B]/85 backdrop-blur-xl rounded-2xl border border-white/[0.09] overflow-hidden transition-all duration-200 hover:border-white/[0.16];
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 20px 44px -24px rgba(0, 0, 0, 0.85),
+      0 4px 12px -4px rgba(0, 0, 0, 0.45);
+  }
+
+  html.light .card {
+    background-color: rgba(255, 255, 255, 0.9) !important;
+    border-color: rgba(15, 23, 42, 0.09) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 18px 36px -20px rgba(15, 23, 42, 0.18),
+      0 4px 10px -4px rgba(15, 23, 42, 0.08);
+  }
+
+  .scene-3d {
+    perspective: 1200px;
+  }
+
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .preserve-3d,
+    .tilt-card-3d {
+      transform: none !important;
+      transition: none !important;
+    }
   }
 
   .card-header {
