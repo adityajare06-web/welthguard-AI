@@ -61,7 +61,7 @@ export function SidebarNav({
   ]
 
   const sidebarContent = (
-    <aside className="w-64 bg-[#0D1016] text-zinc-100 h-full flex flex-col border-r border-white/[0.06] select-none">
+    <aside className="w-64 bg-[#09090C] text-zinc-100 h-full flex flex-col border-r border-white/[0.08] select-none">
       {/* Brand Header */}
       <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.06]">
         <Link to="/dashboard" onClick={onMobileClose}>

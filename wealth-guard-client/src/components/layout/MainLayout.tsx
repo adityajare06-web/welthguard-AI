@@ -30,7 +30,7 @@ export function MainLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0A0C10] text-zinc-100 font-sans elastic-scroll">
+    <div className="flex min-h-screen bg-[#050507] text-zinc-100 font-sans elastic-scroll">
       <TopProgressBar />
       <SidebarNav
         user={user}

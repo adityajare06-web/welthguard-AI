@@ -12,9 +12,9 @@ export function AuthLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0C10] text-zinc-100 grid grid-cols-1 lg:grid-cols-12">
-      {/* Left Editorial & Institutional Panel */}
-      <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-[#0D1016] border-r border-white/[0.06] p-10 xl:p-12 relative overflow-hidden">
+    <div className="min-h-screen bg-[#050507] text-zinc-100 grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Monochrome Architectural Panel */}
+      <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-[#09090C] border-r border-white/[0.08] p-10 xl:p-12 relative overflow-hidden">
         {/* Subtle architectural grid */}
         <div
           className="absolute inset-0 pointer-events-none opacity-[0.03]"
@@ -33,14 +33,14 @@ export function AuthLayout() {
         {/* Center Editorial Copy & Snapshot */}
         <div className="relative z-10 space-y-8 my-auto py-8">
           <div className="space-y-4">
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-emerald-400">
-              Institutional Wealth OS
+            <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-400">
+              00 / Private Wealth Platform
             </p>
-            <h1 className="font-serif text-4xl xl:text-[42px] leading-[1.12] tracking-tight text-white">
-              Private wealth intelligence, engineered for clarity.
+            <h1 className="text-4xl xl:text-[42px] font-semibold leading-[1.08] tracking-tight text-white">
+              Meet WealthGuard — Modern finance for ambitious portfolios.
             </h1>
             <p className="text-sm text-zinc-400 leading-relaxed max-w-md">
-              Consolidate portfolios, track real-time net worth across equities, fixed income, and cashflow, and consult your private AI analyst inside an encrypted vault.
+              Consolidate accounts, track real-time net worth across equities, fixed income, and cashflow, and consult your private AI analyst inside an encrypted vault.
             </p>
           </div>
 

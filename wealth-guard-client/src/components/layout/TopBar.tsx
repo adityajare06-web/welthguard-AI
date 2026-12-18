@@ -39,7 +39,7 @@ export function TopBar({
   }, [onGetNotifications])
 
   return (
-    <header className="h-16 bg-[#0A0C10]/90 backdrop-blur-md border-b border-white/[0.06] flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-40">
+    <header className="h-16 bg-[#050507]/85 backdrop-blur-xl border-b border-white/[0.08] flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-40">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -50,15 +50,15 @@ export function TopBar({
           <Menu className="w-4 h-4" />
         </button>
         <h1 className="text-sm font-semibold text-white tracking-tight">{pageTitle}</h1>
-        <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-mono">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.1] text-zinc-300 text-[11px] font-mono">
+          <span className="w-1.5 h-1.5 rounded-full bg-zinc-200" />
           Encrypted
         </span>
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="hidden md:flex items-center gap-2 text-xs text-zinc-400 bg-[#11141B] px-3 py-1.5 rounded-lg border border-white/[0.06] font-mono">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+        <div className="hidden md:flex items-center gap-2 text-xs text-zinc-400 bg-[#0C0C0F] px-3 py-1.5 rounded-full border border-white/[0.08] font-mono">
+          <span className="w-1.5 h-1.5 rounded-full bg-zinc-200" />
           <span>NSE / BSE</span>
           <span className="text-zinc-600">·</span>
           <span className="text-zinc-300">Live</span>
