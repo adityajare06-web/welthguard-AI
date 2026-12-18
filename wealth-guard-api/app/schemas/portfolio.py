@@ -1,6 +1,6 @@
 """Portfolio schemas."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Dict, List, Optional
 from uuid import UUID
@@ -133,7 +133,3 @@ class HoldingResponse(BaseModel):
 
     class Config:
         from_attributes = True
-
-
-# Import date
-from datetime import date

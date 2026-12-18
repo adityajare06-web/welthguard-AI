@@ -1,6 +1,6 @@
 """Market data models."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Dict, Optional, Any
 from uuid import UUID
@@ -98,7 +98,3 @@ class SectorPerformanceSnapshot(Base):
     # Metadata
     source: Mapped[str] = mapped_column(String(100), default="internal")
     data_quality: Mapped[str] = mapped_column(String(50), default="estimated")
-
-
-# Import Date for typed dicts
-from datetime import date
