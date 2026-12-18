@@ -204,6 +204,15 @@ class ApiService {
 
   async requestDataExport(data: any) { return this.post<any>('/api/v1/security/export', data) }
   async requestDataDeletion(reason: string) { return this.post<any>('/api/v1/security/delete-account', { reason }) }
+
+  async deleteAccount(id: string) { return this.delete<any>(`/api/v1/accounts/${id}`) }
+  async syncCryptoAccount(id: string, data: any = {}) { return this.post<any>(`/api/v1/accounts/${id}/sync-crypto`, data) }
+  async importAccountStatement(id: string, raw_text: string) {
+    return this.post<any>(`/api/v1/accounts/${id}/import-statement`, { raw_text })
+  }
+  async triggerAccountRecurring(id: string, data: any = {}) {
+    return this.post<any>(`/api/v1/accounts/${id}/run-recurring`, data)
+  }
 }
 
 export const api = new ApiService()

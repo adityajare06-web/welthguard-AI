@@ -241,7 +241,10 @@ async def create_account(
         balance=account_data.initial_balance or Decimal("0"),
         currency=account_data.currency or "INR",
         institution=account_data.institution,
-        account_number_masked=account_data.account_number_masked,
+        account_number=account_data.account_number_masked or None,
+        ifsc_code=account_data.ifsc_code,
+        sync_enabled=account_data.sync_enabled,
+        notes=account_data.notes,
     )
     db.add(account)
     await db.commit()
@@ -275,6 +278,8 @@ async def update_account(
         raise NotFoundError("Account not found")
 
     update_data = account_data.model_dump(exclude_unset=True)
+    if "account_number_masked" in update_data:
+        update_data["account_number"] = update_data.pop("account_number_masked") or None
     for field, value in update_data.items():
         setattr(account, field, value)
 

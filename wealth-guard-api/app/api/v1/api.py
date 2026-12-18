@@ -11,6 +11,7 @@ from app.api.v1 import (
     chat,
     security,
     market_data,
+    accounts,
 )
 
 api_router = APIRouter()
@@ -38,3 +39,6 @@ api_router.include_router(security.router)
 
 # Market Data routes
 api_router.include_router(market_data.router)
+
+# Connected Accounts & Auto-Sync routes
+api_router.include_router(accounts.router)

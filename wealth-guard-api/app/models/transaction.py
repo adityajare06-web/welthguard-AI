@@ -174,6 +174,30 @@ class Account(Base):
         UniqueConstraint("user_id", "account_number", name="uq_user_account_number"),
     )
 
+    @property
+    def account_number_masked(self) -> Optional[str]:
+        return self.account_number
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "name": self.name,
+            "type": self.type,
+            "balance": self.balance,
+            "currency": self.currency,
+            "institution": self.institution,
+            "account_number_masked": self.account_number,
+            "ifsc_code": self.ifsc_code,
+            "sync_enabled": self.sync_enabled,
+            "sync_error": self.sync_error,
+            "notes": self.notes,
+            "is_active": self.is_active,
+            "last_synced_at": self.last_synced_at,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+        }
+
 
 class Transaction(Base, BaseModelMixin):
     """Financial transaction model."""

@@ -88,7 +88,10 @@ class AccountCreate(BaseModel):
     initial_balance: Optional[Decimal] = Field(None, ge=0, max_digits=15, decimal_places=2)
     currency: str = Field(default="INR", max_length=3)
     institution: Optional[str] = Field(None, max_length=100)
-    account_number_masked: Optional[str] = Field(None, max_length=20)
+    account_number_masked: Optional[str] = Field(None, max_length=50)
+    ifsc_code: Optional[str] = Field(None, max_length=11)
+    sync_enabled: bool = False
+    notes: Optional[str] = None
 
 
 class AccountUpdate(BaseModel):
@@ -112,6 +115,10 @@ class AccountResponse(BaseModel):
     currency: str
     institution: Optional[str]
     account_number_masked: Optional[str]
+    ifsc_code: Optional[str] = None
+    sync_enabled: bool = False
+    sync_error: Optional[str] = None
+    notes: Optional[str] = None
     is_active: bool
     last_synced_at: Optional[datetime]
     created_at: datetime

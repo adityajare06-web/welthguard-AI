@@ -7,6 +7,7 @@ import { PageSkeleton } from '@components/common/LoadingSpinner'
 
 // Lazy load pages - simplified approach without explicit imports
 const Dashboard = lazy(() => import('@pages/Dashboard/Dashboard'))
+const Accounts = lazy(() => import('@pages/Accounts/Accounts'))
 const Transactions = lazy(() => import('@pages/Transactions/Transactions'))
 const Portfolio = lazy(() => import('@pages/Portfolio/Portfolio'))
 const NetWorth = lazy(() => import('@pages/NetWorth/NetWorth'))
@@ -38,6 +39,7 @@ function App() {
         <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/accounts" element={<Accounts />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/portfolio" element={<Portfolio />} />
           <Route path="/networth" element={<NetWorth />} />

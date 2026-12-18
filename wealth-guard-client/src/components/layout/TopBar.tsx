@@ -14,6 +14,7 @@ interface TopBarProps {
 
 const ROUTE_TITLES: Record<string, string> = {
   '/dashboard': 'Overview',
+  '/accounts': 'Accounts Hub',
   '/transactions': 'Transactions',
   '/portfolio': 'Portfolio',
   '/networth': 'Net Worth',

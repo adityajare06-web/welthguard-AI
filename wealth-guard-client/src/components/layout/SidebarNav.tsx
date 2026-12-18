@@ -9,6 +9,7 @@ import {
   Shield,
   MessageSquare,
   Settings as SettingsIcon,
+  Landmark,
   Sun,
   Moon,
   LogOut,
@@ -39,6 +40,7 @@ export function SidebarNav({
       label: 'Overview',
       items: [
         { label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard' },
+        { label: 'Accounts', icon: Landmark, href: '/accounts' },
         { label: 'Transactions', icon: ArrowLeftRight, href: '/transactions' },
         { label: 'Net Worth', icon: PieChart, href: '/networth' },
       ],
