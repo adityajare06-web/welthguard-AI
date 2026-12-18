@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { LoadingSpinner } from '@components/common/LoadingSpinner'
+import { CardSkeleton, TableSkeleton } from '@components/common/LoadingSpinner'
+import { EmptyState } from '@components/common/EmptyState'
+import { HoldToConfirmButton } from '@components/common/HoldToConfirmButton'
+import { useParticleBurst } from '@components/common/ParticleBurst'
 import { api } from '@services/api'
-import { AlertCircle, CheckCircle2, Plus, RefreshCw, Trash2, TrendingUp } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Plus, RefreshCw, TrendingUp } from 'lucide-react'
 
 function extractErr(err: any, fallback: string): string {
   const detail = err?.response?.data?.detail
@@ -25,6 +28,7 @@ export function Portfolio() {
   })
   const [msg, setMsg] = useState('')
   const [errMsg, setErrMsg] = useState('')
+  const { triggerBurst, ParticleLayer } = useParticleBurst()
 
   const { data: portfolios } = useQuery({
     queryKey: ['portfolios', user?.id],
@@ -45,6 +49,7 @@ export function Portfolio() {
       setHoldingForm({ symbol: '', name: '', type: 'stock', quantity: '', price: '', platform: 'manual' })
       setErrMsg('')
       setMsg('Holding added to portfolio.')
+      triggerBurst()
     },
     onError: (err: any) => {
       setMsg('')
@@ -75,7 +80,18 @@ export function Portfolio() {
     },
   })
 
-  if (holdingsLoading) return <LoadingSpinner fullScreen />
+  if (holdingsLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
+        <TableSkeleton rows={6} />
+      </div>
+    )
+  }
 
   const holdingList: any[] = Array.isArray(holdings) ? holdings : []
   const totalValue = holdingList.reduce((sum, h) => sum + Number(h.current_value || 0), 0)
@@ -84,6 +100,7 @@ export function Portfolio() {
 
   return (
     <div className="space-y-6">
+      <ParticleLayer />
       <div>
         <h2 className="text-2xl font-semibold tracking-tight text-white">Portfolio</h2>
         <p className="text-sm text-zinc-400 mt-0.5">
@@ -194,13 +211,10 @@ export function Portfolio() {
                         {Number(h.unrealized_pnl_pct || 0).toFixed(2)}%
                       </td>
                       <td className="text-right">
-                        <button
-                          onClick={() => deleteHoldingMutation.mutate(h.id)}
-                          className="p-1.5 text-zinc-500 hover:text-rose-400 transition-colors"
-                          title="Delete holding"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <HoldToConfirmButton
+                          iconOnly
+                          onConfirm={() => deleteHoldingMutation.mutate(h.id)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -208,12 +222,11 @@ export function Portfolio() {
               </table>
             </div>
           ) : (
-            <div className="py-12 px-6 text-center">
-              <p className="text-sm font-medium text-zinc-300">No holdings yet</p>
-              <p className="text-xs text-zinc-500 mt-1">
-                Add stocks, mutual funds, crypto, or ETFs below to build your portfolio.
-              </p>
-            </div>
+            <EmptyState
+              icon={TrendingUp}
+              title="No holdings yet"
+              description="Add stocks, mutual funds, crypto, or ETFs below to build your portfolio."
+            />
           )}
         </div>
       </div>

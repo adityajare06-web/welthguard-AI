@@ -1,6 +1,8 @@
 import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { LoadingSpinner } from '@components/common/LoadingSpinner'
+import { CardSkeleton, TableSkeleton } from '@components/common/LoadingSpinner'
+import { EmptyState } from '@components/common/EmptyState'
+import { HoldToConfirmButton } from '@components/common/HoldToConfirmButton'
 import { api } from '@services/api'
 import { Shield, Lock, CheckCircle2 } from 'lucide-react'
 
@@ -37,7 +39,15 @@ export function Security() {
   })
 
   if (securityLoading || alertsLoading || devicesLoading) {
-    return <LoadingSpinner fullScreen />
+    return (
+      <div className="space-y-6">
+        <div className="grid md:grid-cols-2 gap-6">
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
+        <TableSkeleton rows={4} />
+      </div>
+    )
   }
 
   const alertsList: any[] = Array.isArray(securityAlerts) ? securityAlerts : []
@@ -150,13 +160,10 @@ export function Security() {
                           : 'Never'}
                       </td>
                       <td className="text-right">
-                        <button
-                          onClick={() => revokeDeviceMutation.mutate(device.id)}
-                          disabled={revokeDeviceMutation.isPending}
-                          className="text-xs text-rose-400 hover:underline disabled:opacity-50"
-                        >
-                          Revoke
-                        </button>
+                        <HoldToConfirmButton
+                          label="Hold to revoke"
+                          onConfirm={() => revokeDeviceMutation.mutate(device.id)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -164,9 +171,11 @@ export function Security() {
               </table>
             </div>
           ) : (
-            <p className="py-8 text-center text-xs text-zinc-500">
-              No registered trusted devices yet.
-            </p>
+            <EmptyState
+              icon={Shield}
+              title="No registered trusted devices"
+              description="Authorized sessions and hardware devices will appear here once registered."
+            />
           )}
         </div>
       </div>

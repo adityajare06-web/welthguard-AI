@@ -3,25 +3,84 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
+  :root,
+  html.dark {
     --color-bg: #0A0C10;
     --color-surface: #11141B;
-    --color-surface-elevated: #171B24;
+    --color-surface-elevated: #0D1016;
     --color-border: rgba(255, 255, 255, 0.08);
+    --color-text: #f4f4f5;
+    --color-text-muted: #a1a1aa;
+  }
+
+  html.light {
+    --color-bg: #F4F5F7;
+    --color-surface: #FFFFFF;
+    --color-surface-elevated: #F8FAFC;
+    --color-border: rgba(15, 23, 42, 0.1);
+    --color-text: #0f172a;
+    --color-text-muted: #475569;
   }
 
   * {
     @apply border-white/[0.08];
   }
 
-  body {
-    @apply bg-[#0A0C10] text-zinc-100 antialiased selection:bg-emerald-500/20 selection:text-emerald-200;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  html.light * {
+    border-color: rgba(15, 23, 42, 0.1);
   }
 
   html {
     scroll-behavior: smooth;
+    overscroll-behavior-y: auto;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    @apply antialiased selection:bg-emerald-500/20 selection:text-emerald-200 transition-colors duration-200;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    overscroll-behavior-y: bounce;
+  }
+
+  /* Light mode overrides for dark-first utility classes */
+  html.light body {
+    background-color: #F4F5F7;
+    color: #0f172a;
+  }
+
+  html.light .bg-\[\#0A0C10\],
+  html.light .bg-\[\#0A0C10\]\/90 {
+    background-color: #F4F5F7 !important;
+  }
+
+  html.light .bg-\[\#0D1016\] {
+    background-color: #F8FAFC !important;
+  }
+
+  html.light .bg-\[\#11141B\] {
+    background-color: #FFFFFF !important;
+  }
+
+  html.light .text-white {
+    color: #0f172a !important;
+  }
+
+  html.light .text-zinc-100,
+  html.light .text-zinc-200,
+  html.light .text-zinc-300 {
+    color: #1e293b !important;
+  }
+
+  html.light .text-zinc-400,
+  html.light .text-zinc-500 {
+    color: #64748b !important;
+  }
+
+  html.light .btn-primary {
+    background-color: #0f172a !important;
+    color: #ffffff !important;
   }
 
   *:focus-visible {
@@ -31,7 +90,7 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-150 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-150 active:scale-[0.98] focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer;
   }
 
   .btn-primary {
@@ -63,7 +122,15 @@
   }
 
   .input {
-    @apply w-full px-3.5 py-2.5 text-sm bg-[#0D1016] border border-white/[0.1] rounded-lg text-zinc-100 placeholder-zinc-500 transition-colors duration-150 focus:outline-none focus:border-emerald-500/70 focus:ring-1 focus:ring-emerald-500/40 disabled:opacity-50;
+    @apply w-full px-3.5 py-2.5 text-sm bg-[#0D1016] border border-white/[0.1] rounded-lg text-zinc-100 placeholder-zinc-500 transition-all duration-150 focus:outline-none focus:border-emerald-500/70 focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-50;
+  }
+
+  .input:user-valid {
+    @apply border-emerald-500/40;
+  }
+
+  .input:user-invalid {
+    @apply border-rose-500/50 focus:ring-rose-500/20;
   }
 
   .table-container {
@@ -93,10 +160,30 @@
   .stat-value {
     @apply text-2xl font-semibold tracking-tight text-white font-mono tabular-nums;
   }
+
+  .elastic-scroll {
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes particle-fly {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx, 0px), var(--ty, -40px)) scale(0);
+    opacity: 0;
+  }
+}
+
+.animate-particle {
+  animation: particle-fly 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Custom Scrollbar */

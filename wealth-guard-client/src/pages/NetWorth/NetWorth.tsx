@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { LoadingSpinner } from '@components/common/LoadingSpinner'
+import { CardSkeleton, TableSkeleton } from '@components/common/LoadingSpinner'
+import { EmptyState } from '@components/common/EmptyState'
+import { HoldToConfirmButton } from '@components/common/HoldToConfirmButton'
+import { useParticleBurst } from '@components/common/ParticleBurst'
 import { api } from '@services/api'
-import { AlertCircle, CheckCircle2, Plus, Trash2, Building2, Coins, CreditCard } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Plus, Building2, Coins, CreditCard } from 'lucide-react'
 
 function extractErr(err: any, fallback: string): string {
   const detail = err?.response?.data?.detail
@@ -16,6 +19,7 @@ function extractErr(err: any, fallback: string): string {
 export function NetWorth() {
   const { user } = useAuth()
   const [activeForm, setActiveForm] = useState<'property' | 'crypto' | 'debt' | null>(null)
+  const { triggerBurst, ParticleLayer } = useParticleBurst()
 
   const [propForm, setPropForm] = useState({
     name: '',
@@ -89,6 +93,7 @@ export function NetWorth() {
       })
       setErrMsg('')
       setMsg('Property asset added.')
+      triggerBurst()
     },
     onError: (err: any) => {
       setMsg('')
@@ -112,6 +117,7 @@ export function NetWorth() {
       })
       setErrMsg('')
       setMsg('Crypto wallet added.')
+      triggerBurst()
     },
     onError: (err: any) => {
       setMsg('')
@@ -135,6 +141,7 @@ export function NetWorth() {
       })
       setErrMsg('')
       setMsg('Debt liability added.')
+      triggerBurst()
     },
     onError: (err: any) => {
       setMsg('')
@@ -158,7 +165,16 @@ export function NetWorth() {
   })
 
   if (netWorthLoading || propertiesLoading || cryptoLoading || debtsLoading) {
-    return <LoadingSpinner fullScreen />
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
+        <TableSkeleton rows={5} />
+      </div>
+    )
   }
 
   const propList: any[] = Array.isArray(properties) ? properties : []
@@ -173,6 +189,7 @@ export function NetWorth() {
 
   return (
     <div className="space-y-6">
+      <ParticleLayer />
       <div>
         <h2 className="text-2xl font-semibold tracking-tight text-white">Net Worth</h2>
         <p className="text-sm text-zinc-400 mt-0.5">
@@ -554,12 +571,10 @@ export function NetWorth() {
                         ₹{Number(p.current_value || 0).toLocaleString('en-IN')}
                       </td>
                       <td className="text-right">
-                        <button
-                          onClick={() => deletePropertyMut.mutate(p.id)}
-                          className="p-1.5 text-zinc-500 hover:text-rose-400 transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <HoldToConfirmButton
+                          iconOnly
+                          onConfirm={() => deletePropertyMut.mutate(p.id)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -567,7 +582,13 @@ export function NetWorth() {
               </table>
             </div>
           ) : (
-            <p className="py-8 text-center text-xs text-zinc-500">No properties added yet.</p>
+            <EmptyState
+              icon={Building2}
+              title="No properties added yet"
+              description="Add real estate holdings to track your property equity in your net worth."
+              actionLabel="Add Property"
+              onAction={() => setActiveForm('property')}
+            />
           )}
         </div>
       </div>
@@ -601,12 +622,10 @@ export function NetWorth() {
                         ${Number(w.balance_usd || 0).toLocaleString()}
                       </td>
                       <td className="text-right">
-                        <button
-                          onClick={() => deleteCryptoMut.mutate(w.id)}
-                          className="p-1.5 text-zinc-500 hover:text-rose-400 transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <HoldToConfirmButton
+                          iconOnly
+                          onConfirm={() => deleteCryptoMut.mutate(w.id)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -614,7 +633,13 @@ export function NetWorth() {
               </table>
             </div>
           ) : (
-            <p className="py-8 text-center text-xs text-zinc-500">No crypto wallets added yet.</p>
+            <EmptyState
+              icon={Coins}
+              title="No crypto wallets added yet"
+              description="Connect or log your digital asset wallets to include them in total assets."
+              actionLabel="Add Crypto Wallet"
+              onAction={() => setActiveForm('crypto')}
+            />
           )}
         </div>
       </div>
@@ -650,12 +675,10 @@ export function NetWorth() {
                       </td>
                       <td className="text-right font-mono text-zinc-400">{d.interest_rate}%</td>
                       <td className="text-right">
-                        <button
-                          onClick={() => deleteDebtMut.mutate(d.id)}
-                          className="p-1.5 text-zinc-500 hover:text-rose-400 transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <HoldToConfirmButton
+                          iconOnly
+                          onConfirm={() => deleteDebtMut.mutate(d.id)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -663,7 +686,13 @@ export function NetWorth() {
               </table>
             </div>
           ) : (
-            <p className="py-8 text-center text-xs text-zinc-500">No liabilities added yet.</p>
+            <EmptyState
+              icon={CreditCard}
+              title="No liabilities added yet"
+              description="Record loans or credit balances to get an accurate net worth calculation."
+              actionLabel="Add Liability"
+              onAction={() => setActiveForm('debt')}
+            />
           )}
         </div>
       </div>

@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { LoadingSpinner } from '@components/common/LoadingSpinner'
+import { CardSkeleton, ChartSkeleton, TableSkeleton } from '@components/common/LoadingSpinner'
+import { EmptyState } from '@components/common/EmptyState'
+import { HoldToConfirmButton } from '@components/common/HoldToConfirmButton'
 import { api } from '@services/api'
 import { CashFlowSankey } from '@components/dashboard/CashFlowSankey'
 import { SpendingDonutAndPayees } from '@components/dashboard/SpendingDonutAndPayees'
@@ -79,7 +81,13 @@ export function Dashboard() {
   const holdingList: any[] = Array.isArray(holdings) ? holdings : []
 
   if (transactionsLoading || portfoliosLoading || netWorthLoading) {
-    return <LoadingSpinner fullScreen />
+    return (
+      <div className="space-y-6">
+        <CardSkeleton count={2} />
+        <ChartSkeleton height={320} />
+        <TableSkeleton rows={4} cols={5} />
+      </div>
+    )
   }
 
   const totalIncome = txList
@@ -358,12 +366,11 @@ export function Dashboard() {
                           )}
                         </td>
                         <td className="text-right">
-                          <button
-                            onClick={() => deleteTransactionMutation.mutate(t.id)}
-                            className="text-xs text-zinc-500 hover:text-rose-400 transition-colors"
-                          >
-                            Delete
-                          </button>
+                          <HoldToConfirmButton
+                            iconOnly
+                            label="Hold to delete transaction"
+                            onConfirm={() => deleteTransactionMutation.mutate(t.id)}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -371,16 +378,12 @@ export function Dashboard() {
               </table>
             </div>
           ) : (
-            <div className="py-12 px-6 text-center">
-              <p className="text-sm font-medium text-zinc-300">No transactions recorded yet</p>
-              <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-                Add your first income or expense entry in Transactions to populate your live charts.
-              </p>
-              <Link to="/transactions" className="btn-secondary mt-4 text-xs py-2 px-4 inline-flex">
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Transaction</span>
-              </Link>
-            </div>
+            <EmptyState
+              title="No transactions recorded yet"
+              description="Add your first income or expense entry in Transactions to populate your live charts."
+              actionLabel="Add Transaction"
+              actionHref="/transactions"
+            />
           )}
         </div>
       </div>

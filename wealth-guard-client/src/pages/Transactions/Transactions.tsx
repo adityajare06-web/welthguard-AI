@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { LoadingSpinner } from '@components/common/LoadingSpinner'
+import { CardSkeleton, TableSkeleton } from '@components/common/LoadingSpinner'
+import { EmptyState } from '@components/common/EmptyState'
+import { HoldToConfirmButton } from '@components/common/HoldToConfirmButton'
+import { SwipeableRow } from '@components/common/SwipeableRow'
+import { useParticleBurst } from '@components/common/ParticleBurst'
 import { api } from '@services/api'
-import { AlertCircle, CheckCircle2, Plus, Trash2, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Plus, ArrowUpRight, ArrowDownRight, ArrowLeftRight } from 'lucide-react'
 
 const EXPENSE_CATEGORIES = [
   { value: 'food', label: 'Food & Dining' },
@@ -39,6 +43,7 @@ export function Transactions() {
   })
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
+  const { triggerBurst, ParticleLayer } = useParticleBurst()
 
   const {
     data: transactions,
@@ -64,6 +69,7 @@ export function Transactions() {
       })
       setSuccessMsg('Transaction recorded successfully.')
       setErrorMsg('')
+      triggerBurst()
     },
     onError: (err: any) => {
       const detail = err?.response?.data?.detail
@@ -83,7 +89,16 @@ export function Transactions() {
   })
 
   if (transactionsLoading) {
-    return <LoadingSpinner fullScreen />
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
+        <TableSkeleton rows={6} />
+      </div>
+    )
   }
 
   const txList: any[] = Array.isArray(transactions) ? transactions : []
@@ -132,6 +147,7 @@ export function Transactions() {
 
   return (
     <div className="space-y-6">
+      <ParticleLayer />
       {/* Header */}
       <div>
         <h2 className="text-2xl font-semibold tracking-tight text-white">Transactions</h2>
@@ -287,73 +303,97 @@ export function Transactions() {
             </div>
             <div className="p-0">
               {txList.length > 0 ? (
-                <div className="table-container rounded-none border-0">
-                  <table className="table text-xs">
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th>Type</th>
-                        <th>Category</th>
-                        <th>Description</th>
-                        <th className="text-right">Amount</th>
-                        <th className="text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[...txList]
-                        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-                        .map((t) => (
-                          <tr key={t.id}>
-                            <td className="font-mono text-zinc-400">
-                              {new Date(t.date).toLocaleDateString('en-IN')}
-                            </td>
-                            <td>
-                              {t.type === 'income' ? (
-                                <span className="badge bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                  Income
-                                </span>
-                              ) : (
-                                <span className="badge bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                                  Expense
-                                </span>
-                              )}
-                            </td>
-                            <td className="capitalize text-zinc-300">
-                              {String(t.category || '').replace(/_/g, ' ')}
-                            </td>
-                            <td className="text-zinc-400 max-w-xs truncate">{t.description}</td>
-                            <td className="text-right font-mono font-medium tabular-nums">
-                              {t.type === 'income' ? (
-                                <span className="text-emerald-400">
-                                  +₹{Number(t.amount).toLocaleString('en-IN')}
-                                </span>
-                              ) : (
-                                <span className="text-rose-400">
-                                  -₹{Number(t.amount).toLocaleString('en-IN')}
-                                </span>
-                              )}
-                            </td>
-                            <td className="text-right">
-                              <button
-                                onClick={() => deleteTransactionMutation.mutate(t.id)}
-                                className="p-1.5 text-zinc-500 hover:text-rose-400 transition-colors rounded"
-                                title="Delete transaction"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
+                <>
+                  {/* Mobile Swipeable List */}
+                  <div className="sm:hidden divide-y divide-white/[0.06]">
+                    {[...txList]
+                      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                      .map((t) => (
+                        <SwipeableRow key={t.id} onDelete={() => deleteTransactionMutation.mutate(t.id)}>
+                          <div className="p-3.5 flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium text-white truncate">{t.description}</p>
+                              <p className="text-[11px] text-zinc-500 mt-0.5 capitalize">
+                                {new Date(t.date).toLocaleDateString('en-IN')} · {String(t.category || '').replace(/_/g, ' ')}
+                              </p>
+                            </div>
+                            <span
+                              className={`font-mono text-xs font-semibold tabular-nums shrink-0 ${
+                                t.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
+                              }`}
+                            >
+                              {t.type === 'income' ? '+' : '-'}₹{Number(t.amount).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        </SwipeableRow>
+                      ))}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden sm:block table-container rounded-none border-0">
+                    <table className="table text-xs">
+                      <thead>
+                        <tr>
+                          <th>Date</th>
+                          <th>Type</th>
+                          <th>Category</th>
+                          <th>Description</th>
+                          <th className="text-right">Amount</th>
+                          <th className="text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[...txList]
+                          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                          .map((t) => (
+                            <tr key={t.id}>
+                              <td className="font-mono text-zinc-400">
+                                {new Date(t.date).toLocaleDateString('en-IN')}
+                              </td>
+                              <td>
+                                {t.type === 'income' ? (
+                                  <span className="badge bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                    Income
+                                  </span>
+                                ) : (
+                                  <span className="badge bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                                    Expense
+                                  </span>
+                                )}
+                              </td>
+                              <td className="capitalize text-zinc-300">
+                                {String(t.category || '').replace(/_/g, ' ')}
+                              </td>
+                              <td className="text-zinc-400 max-w-xs truncate">{t.description}</td>
+                              <td className="text-right font-mono font-medium tabular-nums">
+                                {t.type === 'income' ? (
+                                  <span className="text-emerald-400">
+                                    +₹{Number(t.amount).toLocaleString('en-IN')}
+                                  </span>
+                                ) : (
+                                  <span className="text-rose-400">
+                                    -₹{Number(t.amount).toLocaleString('en-IN')}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="text-right">
+                                <HoldToConfirmButton
+                                  iconOnly
+                                  onConfirm={() => deleteTransactionMutation.mutate(t.id)}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               ) : (
-                <div className="py-16 px-6 text-center">
-                  <p className="text-sm font-medium text-zinc-300">No transactions yet</p>
-                  <p className="text-xs text-zinc-500 mt-1">
-                    Use the form on the left to record your first transaction.
-                  </p>
-                </div>
+                <EmptyState
+                  icon={ArrowLeftRight}
+                  title="No transactions yet"
+                  description="Use the form on the left to record your first income or expense entry."
+                />
               )}
             </div>
           </div>

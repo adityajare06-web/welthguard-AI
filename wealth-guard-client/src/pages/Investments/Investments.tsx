@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useAuth } from '@context/AuthContext'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { LoadingSpinner } from '@components/common/LoadingSpinner'
+import { CardSkeleton, TableSkeleton } from '@components/common/LoadingSpinner'
+import { EmptyState } from '@components/common/EmptyState'
+import { useParticleBurst } from '@components/common/ParticleBurst'
 import { api } from '@services/api'
 import { AlertCircle, CheckCircle2, Plus, Target } from 'lucide-react'
 
@@ -23,6 +25,7 @@ export function Investments() {
   })
   const [msg, setMsg] = useState('')
   const [errMsg, setErrMsg] = useState('')
+  const { triggerBurst, ParticleLayer } = useParticleBurst()
 
   const { data: fdRecommendations } = useQuery({
     queryKey: ['fd', user?.id],
@@ -49,6 +52,7 @@ export function Investments() {
       setGoalForm({ name: '', target_amount: '', target_date: '', type: 'retirement' })
       setErrMsg('')
       setMsg('Investment goal saved.')
+      triggerBurst()
     },
     onError: (err: any) => {
       setMsg('')
@@ -56,7 +60,14 @@ export function Investments() {
     },
   })
 
-  if (goalsLoading) return <LoadingSpinner fullScreen />
+  if (goalsLoading) {
+    return (
+      <div className="space-y-6">
+        <CardSkeleton />
+        <TableSkeleton rows={5} />
+      </div>
+    )
+  }
 
   const goalList: any[] = Array.isArray(investmentGoals) ? investmentGoals : []
   const fdList: any[] = Array.isArray(fdRecommendations) ? fdRecommendations : []
@@ -65,6 +76,7 @@ export function Investments() {
 
   return (
     <div className="space-y-6">
+      <ParticleLayer />
       <div>
         <h2 className="text-2xl font-semibold tracking-tight text-white">Investments &amp; Goals</h2>
         <p className="text-sm text-zinc-400 mt-0.5">
@@ -198,9 +210,11 @@ export function Investments() {
               </table>
             </div>
           ) : (
-            <p className="py-10 text-center text-xs text-zinc-500">
-              No investment goals yet. Add one above to start planning.
-            </p>
+            <EmptyState
+              icon={Target}
+              title="No investment goals yet"
+              description="Add a financial target above to start planning your long-term milestones."
+            />
           )}
         </div>
       </div>

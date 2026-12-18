@@ -125,6 +125,34 @@ export function Register() {
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
+          {password.length > 0 && (() => {
+            const score =
+              (password.length >= 8 ? 1 : 0) +
+              (/[A-Z]/.test(password) && /[a-z]/.test(password) ? 1 : 0) +
+              (/\d/.test(password) ? 1 : 0) +
+              (/[^A-Za-z0-9]/.test(password) ? 1 : 0)
+            const colors = ['bg-rose-500', 'bg-amber-500', 'bg-sky-500', 'bg-emerald-500']
+            const labels = ['Too short', 'Fair', 'Good', 'Strong']
+            const idx = Math.max(0, score - 1)
+            return (
+              <div className="mt-2 space-y-1">
+                <div className="grid grid-cols-4 gap-1">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className={`h-1 rounded-full transition-colors ${
+                        i < score ? colors[idx] : 'bg-white/10'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <p className="text-[11px] text-zinc-400">
+                  Strength: <span className="font-medium text-zinc-200">{labels[idx]}</span>
+                  {password.length < 8 && ' · Need at least 8 characters'}
+                </p>
+              </div>
+            )
+          })()}
         </div>
 
         <div>

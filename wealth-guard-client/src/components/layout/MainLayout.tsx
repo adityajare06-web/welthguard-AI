@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { SidebarNav } from './SidebarNav'
 import { TopBar } from './TopBar'
+import { TopProgressBar } from '@components/common/TopProgressBar'
+import { FloatingToolbar } from '@components/common/FloatingToolbar'
 import { useAuth } from '@context/AuthContext'
 import { useTheme } from '@context/ThemeContext'
 import { api } from '@services/api'
@@ -28,7 +30,8 @@ export function MainLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0A0C10] text-zinc-100 font-sans">
+    <div className="flex min-h-screen bg-[#0A0C10] text-zinc-100 font-sans elastic-scroll">
+      <TopProgressBar />
       <SidebarNav
         user={user}
         resolvedTheme={resolvedTheme}
@@ -47,10 +50,14 @@ export function MainLayout() {
           onLogout={handleLogout}
           onMenuClick={() => setMobileMenuOpen(true)}
         />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 max-w-[1440px] w-full mx-auto">
           <Outlet />
         </main>
       </div>
+      <FloatingToolbar
+        resolvedTheme={resolvedTheme}
+        onToggleTheme={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+      />
     </div>
   )
 }
