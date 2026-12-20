@@ -34,6 +34,18 @@ class Settings(BaseSettings):
     DATABASE_POOL_SIZE: int = 20
     DATABASE_MAX_OVERFLOW: int = 10
 
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_database_url(cls, v: str) -> str:
+        if isinstance(v, str):
+            s = v.strip()
+            if s.startswith("postgres://"):
+                s = "postgresql+asyncpg://" + s[len("postgres://"):]
+            elif s.startswith("postgresql://"):
+                s = "postgresql+asyncpg://" + s[len("postgresql://"):]
+            return s
+        return v
+
     # Redis
     REDIS_URL: str = "redis://localhost:6379/0"
     REDIS_SESSION_DB: int = 1

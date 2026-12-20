@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { api } from '@services/api'
 
 interface User {
@@ -67,6 +68,7 @@ function extractErrorMessage(error: any, fallback: string): string {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [state, setState] = useState<AuthState>({
     user: null,
     accessToken: null,
@@ -109,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(REFRESH_TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
+    queryClient.clear()
     setState({
       user: null,
       accessToken: null,
@@ -117,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading: false,
       isInitialized: true,
     })
-  }, [])
+  }, [queryClient])
 
   const setTokens = useCallback((accessToken: string, refreshToken: string) => {
     localStorage.setItem(TOKEN_KEY, accessToken)

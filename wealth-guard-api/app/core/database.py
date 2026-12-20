@@ -39,10 +39,21 @@ class BaseModelMixin:
 
 
 # Create async engine
+_db_url = settings.DATABASE_URL
 _engine_kwargs: dict = {
     "echo": settings.DEBUG,
 }
-if not settings.DATABASE_URL.startswith("sqlite"):
+if not _db_url.startswith("sqlite"):
+    if "sslmode=" in _db_url:
+        # asyncpg uses connect_args={"ssl": "require"} instead of libpq's sslmode query param
+        from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
+        parsed = urlparse(_db_url)
+        qs = parse_qs(parsed.query)
+        ssl_mode = qs.pop("sslmode", [None])[0]
+        qs.pop("channel_binding", None)
+        _db_url = urlunparse(parsed._replace(query=urlencode(qs, doseq=True)))
+        if ssl_mode in ("require", "verify-ca", "verify-full"):
+            _engine_kwargs["connect_args"] = {"ssl": "require"}
     _engine_kwargs.update({
         "pool_size": settings.DATABASE_POOL_SIZE,
         "max_overflow": settings.DATABASE_MAX_OVERFLOW,
@@ -51,7 +62,7 @@ if not settings.DATABASE_URL.startswith("sqlite"):
     })
 
 engine: AsyncEngine = create_async_engine(
-    settings.DATABASE_URL,
+    _db_url,
     **_engine_kwargs,
 )
 
