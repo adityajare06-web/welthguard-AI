@@ -39,7 +39,7 @@ export function MainLayout() {
       >
         Skip to main content
       </a>
-      <AmbientBackground />
+      <AmbientBackground variant="app" />
       <TopProgressBar />
       <SidebarNav
         user={user}

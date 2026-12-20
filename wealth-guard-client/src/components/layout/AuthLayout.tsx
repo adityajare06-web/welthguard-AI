@@ -15,7 +15,7 @@ export function AuthLayout() {
 
   return (
     <div className="relative min-h-screen text-zinc-100 grid grid-cols-1 lg:grid-cols-12">
-      <AmbientBackground />
+      <AmbientBackground variant="landing" />
       {/* Left Monochrome Architectural Panel */}
       <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-[#09090C]/80 backdrop-blur-xl border-r border-white/[0.08] p-10 xl:p-12 relative overflow-hidden">
         {/* Subtle architectural grid */}

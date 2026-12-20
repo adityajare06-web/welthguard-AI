@@ -29,7 +29,7 @@ export function Landing() {
 
   return (
     <div className="relative min-h-screen text-zinc-100 selection:bg-white/20 selection:text-white">
-      <AmbientBackground />
+      <AmbientBackground variant="landing" />
 
       {/* Top Navigation */}
       <header className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
