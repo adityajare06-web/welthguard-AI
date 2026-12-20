@@ -91,7 +91,7 @@ export function PrivacyPolicy() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-white">5. Business &amp; Contact Details</h2>
         <p className="text-xs font-mono text-zinc-300">
-          Operator: WealthGuard AI (Independent Fintech Project by Aditya Jare, Maharashtra, India) · Contact: support@wealthguard.ai
+          Operator: WealthGuard AI (Independent Fintech Project by Aditya Vijay Jare, Maharashtra, India) · Contact: support@wealthguard.ai
         </p>
       </section>
     </LegalShell>

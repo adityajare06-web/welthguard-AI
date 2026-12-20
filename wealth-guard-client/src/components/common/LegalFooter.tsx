@@ -10,7 +10,7 @@ export function LegalFooter() {
             WealthGuard AI · Private Wealth OS · Free, Zero Hidden Fees
           </p>
           <p className="text-[11px] text-zinc-400">
-            Operated by Aditya Jare (Maharashtra, India) · Contact: support@wealthguard.ai
+            Operated by Aditya Vijay Jare (Maharashtra, India) · Contact: support@wealthguard.ai
           </p>
         </div>
 
