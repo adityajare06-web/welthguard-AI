@@ -5,6 +5,7 @@ import { TopBar } from './TopBar'
 import { TopProgressBar } from '@components/common/TopProgressBar'
 import { FloatingToolbar } from '@components/common/FloatingToolbar'
 import { AmbientBackground } from '@components/common/AmbientBackground'
+import { LegalFooter } from '@components/common/LegalFooter'
 import { useAuth } from '@context/AuthContext'
 import { useTheme } from '@context/ThemeContext'
 import { api } from '@services/api'
@@ -32,6 +33,12 @@ export function MainLayout() {
 
   return (
     <div className="relative flex min-h-screen text-zinc-100 font-sans elastic-scroll">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-full focus:bg-white focus:text-black focus:text-xs focus:font-semibold"
+      >
+        Skip to main content
+      </a>
       <AmbientBackground />
       <TopProgressBar />
       <SidebarNav
@@ -52,9 +59,12 @@ export function MainLayout() {
           onLogout={handleLogout}
           onMenuClick={() => setMobileMenuOpen(true)}
         />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 max-w-[1440px] w-full mx-auto">
+        <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8 pb-12 max-w-[1440px] w-full mx-auto">
           <Outlet />
         </main>
+        <div className="pb-16">
+          <LegalFooter />
+        </div>
       </div>
       <FloatingToolbar
         resolvedTheme={resolvedTheme}

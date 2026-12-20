@@ -293,7 +293,7 @@ export function Settings() {
                 onChange={(e) => setNotificationsEnabled(e.target.checked)}
                 className="rounded border-white/20 bg-transparent"
               />
-              <span>Enable portfolio alerts &amp; security notifications</span>
+              <span>Enable portfolio &amp; email notifications (uncheck to unsubscribe)</span>
             </label>
 
             <button

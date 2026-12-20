@@ -10,6 +10,7 @@ export function Register() {
   const [password, setPassword] = useState('')
   const [phone, setPhone] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [ageAccepted, setAgeAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -18,6 +19,10 @@ export function Register() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!ageAccepted) {
+      setErrorMsg('Please confirm you are 18+ and accept the Terms & Privacy Policy.')
+      return
+    }
     if (password.length < 8) {
       setErrorMsg('Password must be at least 8 characters long.')
       return
@@ -157,6 +162,27 @@ export function Register() {
             autoComplete="tel"
           />
         </div>
+
+        <label className="flex items-start gap-2.5 text-xs text-zinc-300 cursor-pointer pt-1">
+          <input
+            type="checkbox"
+            checked={ageAccepted}
+            onChange={(e) => setAgeAccepted(e.target.checked)}
+            className="mt-0.5 rounded border-white/25 bg-transparent"
+            required
+          />
+          <span className="leading-relaxed">
+            I confirm I am at least 18 years old and agree to the{' '}
+            <Link to="/terms" className="text-white underline hover:text-zinc-200">
+              Terms &amp; Conditions
+            </Link>{' '}
+            and{' '}
+            <Link to="/privacy" className="text-white underline hover:text-zinc-200">
+              Privacy Policy
+            </Link>
+            .
+          </span>
+        </label>
 
         <button
           type="submit"

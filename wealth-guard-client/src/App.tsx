@@ -4,6 +4,14 @@ import { MainLayout } from '@components/layout/MainLayout'
 import { AuthLayout } from '@components/layout/AuthLayout'
 import { ProtectedRoute } from '@components/common/ProtectedRoute'
 import { PageSkeleton } from '@components/common/LoadingSpinner'
+import { CookieConsentBanner } from '@components/common/CookieConsentBanner'
+import {
+  PrivacyPolicy,
+  TermsPage,
+  CookiePolicyPage,
+  RefundPolicyPage,
+  LicensesPage,
+} from '@pages/Legal/LegalPages'
 
 // Lazy load pages - simplified approach without explicit imports
 const Dashboard = lazy(() => import('@pages/Dashboard/Dashboard'))
@@ -26,7 +34,14 @@ const OAuthCallback = lazy(() => import('@pages/Auth/OAuthCallback'))
 function App() {
   return (
     <Suspense fallback={<PageSkeleton />}>
+      <CookieConsentBanner />
       <Routes>
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/cookies" element={<CookiePolicyPage />} />
+        <Route path="/refund-policy" element={<RefundPolicyPage />} />
+        <Route path="/licenses" element={<LicensesPage />} />
+
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />

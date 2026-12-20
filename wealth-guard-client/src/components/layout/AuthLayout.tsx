@@ -3,6 +3,7 @@ import { useAuth } from '@context/AuthContext'
 import { BrandLogo } from '@components/common/BrandLogo'
 import { SpatialVaultScene } from '@components/common/SpatialVaultScene'
 import { AmbientBackground } from '@components/common/AmbientBackground'
+import { LegalFooter } from '@components/common/LegalFooter'
 import { Lock, ShieldCheck } from 'lucide-react'
 
 export function AuthLayout() {
@@ -64,14 +65,19 @@ export function AuthLayout() {
       </aside>
 
       {/* Right Form Container */}
-      <main className="lg:col-span-7 flex flex-col justify-center items-center px-6 py-12 sm:px-10">
-        {/* Mobile Brand Header */}
-        <div className="lg:hidden mb-8">
-          <BrandLogo size="sm" badge="Private" />
-        </div>
+      <main id="main-content" className="lg:col-span-7 flex flex-col justify-between px-6 py-8 sm:px-10">
+        <div className="my-auto flex flex-col items-center w-full">
+          {/* Mobile Brand Header */}
+          <div className="lg:hidden mb-8">
+            <BrandLogo size="sm" badge="Private" />
+          </div>
 
-        <div className="w-full max-w-[420px] card p-6 sm:p-8">
-          <Outlet />
+          <div className="w-full max-w-[420px] card p-6 sm:p-8">
+            <Outlet />
+          </div>
+        </div>
+        <div className="mt-8">
+          <LegalFooter />
         </div>
       </main>
     </div>
