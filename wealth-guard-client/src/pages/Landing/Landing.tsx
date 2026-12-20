@@ -323,11 +323,36 @@ export function Landing() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 gap-5 scene-3d">
-            <TiltCard className="md:col-span-2 lg:col-span-4 p-6 flex flex-col justify-between min-h-[260px]">
-              <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-emerald-400" />
+            {/* Card 1: Analytics Vignette */}
+            <TiltCard className="md:col-span-2 lg:col-span-4 p-6 flex flex-col justify-between min-h-[340px]">
+              <div className="rounded-xl bg-[#09090C] border border-white/[0.08] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-mono text-zinc-400">Today · Cashflow</span>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                    <TrendingUp className="w-3 h-3" /> +18.4%
+                  </span>
+                </div>
+                <div className="text-lg font-mono font-semibold text-white">₹1,44,750</div>
+                <svg viewBox="0 0 240 64" className="w-full h-14 overflow-visible" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="bentoSpark" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#10B981" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M0 54 C30 48, 55 38, 85 40 C115 42, 145 20, 175 24 C205 28, 225 10, 240 6 L240 64 L0 64 Z"
+                    fill="url(#bentoSpark)"
+                  />
+                  <path
+                    d="M0 54 C30 48, 55 38, 85 40 C115 42, 145 20, 175 24 C205 28, 225 10, 240 6"
+                    fill="none"
+                    stroke="#10B981"
+                    strokeWidth="2"
+                  />
+                </svg>
               </div>
-              <div className="space-y-1.5 pt-8">
+              <div className="space-y-1.5 pt-6">
                 <h3 className="text-base font-semibold text-white">Insights at your fingertips</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
                   Real-time cashflow, category allocations, and net worth growth with instant date-range filtering.
@@ -335,11 +360,33 @@ export function Landing() {
               </div>
             </TiltCard>
 
-            <TiltCard className="md:col-span-2 lg:col-span-4 p-6 flex flex-col justify-between min-h-[260px]">
-              <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center">
-                <LineChart className="w-5 h-5 text-zinc-200" />
+            {/* Card 2: Angel One & Broker Sync Vignette */}
+            <TiltCard className="md:col-span-2 lg:col-span-4 p-6 flex flex-col justify-between min-h-[340px]">
+              <div className="rounded-xl bg-[#09090C] border border-white/[0.08] p-4 space-y-2.5">
+                <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-bold flex items-center justify-center">
+                      AO
+                    </span>
+                    <span className="text-xs font-medium text-white">Angel One SmartAPI</span>
+                  </div>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                </div>
+                {[
+                  { sym: 'RELIANCE', val: '₹73,750', chg: '+2.4%' },
+                  { sym: 'TCS', val: '₹49,440', chg: '+1.8%' },
+                  { sym: 'HDFCBANK', val: '₹38,200', chg: '+0.9%' },
+                ].map((s) => (
+                  <div key={s.sym} className="flex items-center justify-between text-xs font-mono">
+                    <span className="text-zinc-200">{s.sym}</span>
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-zinc-400">{s.val}</span>
+                      <span className="text-emerald-400">{s.chg}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="space-y-1.5 pt-8">
+              <div className="space-y-1.5 pt-6">
                 <h3 className="text-base font-semibold text-white">Direct Angel One &amp; Broker Sync</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
                   Connect Angel One SmartAPI, Dhan, or Upstox — or import CSVs from Zerodha and Groww in seconds.
@@ -347,11 +394,33 @@ export function Landing() {
               </div>
             </TiltCard>
 
-            <TiltCard className="md:col-span-2 lg:col-span-4 p-6 flex flex-col justify-between min-h-[260px]">
-              <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center">
-                <Landmark className="w-5 h-5 text-zinc-200" />
+            {/* Card 3: Stacked Bank & Salary Alert Feed */}
+            <TiltCard className="md:col-span-2 lg:col-span-4 p-6 flex flex-col justify-between min-h-[340px]">
+              <div className="space-y-2">
+                {[
+                  { tag: 'Just now', title: 'Monthly Salary Credited', amt: '+₹85,000', bull: true },
+                  { tag: '14m ago', title: 'Swiggy UPI · Food', amt: '-₹450', bull: false },
+                  { tag: '2h ago', title: 'House Rent · Housing', amt: '-₹18,500', bull: false },
+                ].map((a) => (
+                  <div
+                    key={a.title}
+                    className="p-2.5 rounded-xl bg-[#09090C] border border-white/[0.08] flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-mono text-zinc-500">{a.tag}</p>
+                      <p className="text-xs font-medium text-zinc-200 truncate">{a.title}</p>
+                    </div>
+                    <span
+                      className={`text-xs font-mono font-semibold shrink-0 ${
+                        a.bull ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      {a.amt}
+                    </span>
+                  </div>
+                ))}
               </div>
-              <div className="space-y-1.5 pt-8">
+              <div className="space-y-1.5 pt-6">
                 <h3 className="text-base font-semibold text-white">Auto-Categorized Salary &amp; UPI</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
                   Drop bank CSVs or SMS alerts to automatically tag Salary, Food, Rent, Utilities, and SIPs.
@@ -359,18 +428,37 @@ export function Landing() {
               </div>
             </TiltCard>
 
-            <TiltCard className="md:col-span-3 lg:col-span-7 p-6 flex flex-col justify-between min-h-[240px]">
-              <div className="flex flex-wrap gap-2">
-                {['Angel One', 'Zerodha', 'Groww', 'Dhan', 'Upstox', 'HDFC Bank', 'SBI', 'ICICI', 'Bitcoin', 'Ethereum', 'Solana'].map((item) => (
-                  <span
-                    key={item}
-                    className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono text-zinc-300"
+            {/* Card 4: Connected Logo Ecosystem Grid */}
+            <TiltCard className="md:col-span-3 lg:col-span-7 p-6 flex flex-col justify-between min-h-[290px]">
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
+                {[
+                  { code: 'AO', name: 'Angel One', accent: 'text-emerald-400 border-emerald-500/25 bg-emerald-500/10' },
+                  { code: 'ZK', name: 'Zerodha', accent: 'text-sky-400 border-sky-500/25 bg-sky-500/10' },
+                  { code: 'GW', name: 'Groww', accent: 'text-teal-400 border-teal-500/25 bg-teal-500/10' },
+                  { code: 'DH', name: 'Dhan', accent: 'text-amber-400 border-amber-500/25 bg-amber-500/10' },
+                  { code: 'UP', name: 'Upstox', accent: 'text-violet-400 border-violet-500/25 bg-violet-500/10' },
+                  { code: 'HD', name: 'HDFC Bank', accent: 'text-blue-400 border-blue-500/25 bg-blue-500/10' },
+                  { code: 'SB', name: 'SBI', accent: 'text-cyan-400 border-cyan-500/25 bg-cyan-500/10' },
+                  { code: 'IC', name: 'ICICI', accent: 'text-orange-400 border-orange-500/25 bg-orange-500/10' },
+                  { code: '₿', name: 'Bitcoin', accent: 'text-amber-300 border-amber-400/25 bg-amber-500/10' },
+                  { code: 'Ξ', name: 'Ethereum', accent: 'text-indigo-300 border-indigo-400/25 bg-indigo-500/10' },
+                  { code: '◎', name: 'Solana', accent: 'text-emerald-300 border-emerald-400/25 bg-emerald-500/10' },
+                  { code: '◈', name: 'Polygon', accent: 'text-purple-300 border-purple-400/25 bg-purple-500/10' },
+                ].map((item) => (
+                  <div
+                    key={item.name}
+                    className="p-2.5 rounded-xl bg-[#09090C] border border-white/[0.08] flex flex-col items-center justify-center gap-1.5 text-center"
                   >
-                    {item}
-                  </span>
+                    <span
+                      className={`w-8 h-8 rounded-full border font-mono text-xs font-bold flex items-center justify-center ${item.accent}`}
+                    >
+                      {item.code}
+                    </span>
+                    <span className="text-[10px] font-mono text-zinc-400 truncate w-full">{item.name}</span>
+                  </div>
                 ))}
               </div>
-              <div className="space-y-1.5 pt-8">
+              <div className="space-y-1.5 pt-6">
                 <h3 className="text-base font-semibold text-white">Connect all your accounts</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
                   Unify Indian banks, Demat brokers, and public on-chain crypto wallets under one consolidated balance sheet.
@@ -378,12 +466,31 @@ export function Landing() {
               </div>
             </TiltCard>
 
-            <TiltCard className="md:col-span-3 lg:col-span-5 p-6 flex flex-col justify-between min-h-[240px]">
-              <div className="flex items-center gap-2 text-xs font-mono text-zinc-300">
-                <Lock className="w-4 h-4 text-emerald-400" />
-                <span>2FA TOTP · Google &amp; GitHub OAuth · CSV Export</span>
+            {/* Card 5: Command & Control Vignette */}
+            <TiltCard className="md:col-span-3 lg:col-span-5 p-6 flex flex-col justify-between min-h-[290px]">
+              <div className="rounded-xl bg-[#09090C] border border-white/[0.08] p-4 space-y-2.5">
+                <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400 pb-2 border-b border-white/[0.06]">
+                  <span className="flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-emerald-400" />
+                    Vault Controls
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-300">⌘ K</span>
+                </div>
+                {[
+                  { label: 'Enable 2FA Authenticator', key: 'MFA' },
+                  { label: 'Export All Records (CSV)', key: 'CSV' },
+                  { label: 'Delete Account & Data', key: 'DEL' },
+                ].map((cmd) => (
+                  <div
+                    key={cmd.label}
+                    className="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.05]"
+                  >
+                    <span className="text-zinc-300">{cmd.label}</span>
+                    <span className="text-[10px] font-mono text-zinc-500">{cmd.key}</span>
+                  </div>
+                ))}
               </div>
-              <div className="space-y-1.5 pt-8">
+              <div className="space-y-1.5 pt-6">
                 <h3 className="text-base font-semibold text-white">You&apos;re in control</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
                   Zero dark patterns, zero hidden fees, 1-click data export, and instant account deletion requests.
@@ -405,26 +512,51 @@ export function Landing() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="card p-6 space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-mono text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Vision Stock Importer</span>
+            <div className="card p-6 flex flex-col justify-between space-y-6">
+              <div className="rounded-xl bg-[#09090C] border border-white/[0.08] p-4 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono text-emerald-400 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Screenshot Parsed
+                  </span>
+                  <span className="text-[11px] font-mono text-zinc-500">Angel One.png</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {['TATAGOLD · 15x', 'AONEGOLD · 7x', 'SILVERCASE · 4x'].map((p) => (
+                    <span key={p} className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-mono text-emerald-300">
+                      {p}
+                    </span>
+                  ))}
+                </div>
               </div>
-              <h3 className="text-lg font-semibold text-white">Import holdings from a screenshot</h3>
-              <p className="text-sm text-zinc-400 leading-relaxed">
-                Snap a screenshot of your Angel One or broker holdings tab and let AI parse every stock symbol, quantity, and average price into your portfolio.
-              </p>
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold text-white">Import holdings from a screenshot</h3>
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  Snap a screenshot of your Angel One or broker holdings tab and let AI parse every stock symbol, quantity, and average price into your portfolio.
+                </p>
+              </div>
             </div>
 
-            <div className="card p-6 space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-mono text-zinc-300">
-                <Bot className="w-4 h-4" />
-                <span>Interactive Wealth Copilot</span>
+            <div className="card p-6 flex flex-col justify-between space-y-6">
+              <div className="rounded-xl bg-[#09090C] border border-white/[0.08] p-4 space-y-3">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.05] border border-white/[0.1] text-xs text-zinc-200">
+                  <Bot className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Hey! How can I help with your wealth today?</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0C0C0F] border border-white/[0.08]">
+                  <span className="text-xs font-mono text-zinc-400 truncate">
+                    Analyze my portfolio risk &amp; suggest SIPs...
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-white text-black text-[11px] font-semibold shrink-0">
+                    Ask AI
+                  </span>
+                </div>
               </div>
-              <h3 className="text-lg font-semibold text-white">Clear, structured answers</h3>
-              <p className="text-sm text-zinc-400 leading-relaxed">
-                Get concise tables and actionable breakdowns for asset allocation, emergency runway, and debt-to-asset ratios.
-              </p>
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold text-white">Clear, structured answers</h3>
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  Get concise tables and actionable breakdowns for asset allocation, emergency runway, and debt-to-asset ratios.
+                </p>
+              </div>
             </div>
           </div>
         </section>
