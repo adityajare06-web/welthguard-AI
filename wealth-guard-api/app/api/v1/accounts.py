@@ -292,19 +292,35 @@ async def import_statement_for_account(
                     or norm.get("stock")
                     or norm.get("tradingsymbol")
                     or norm.get("scrip")
+                    or norm.get("scheme")
+                    or norm.get("scheme name")
+                    or norm.get("fund")
+                    or norm.get("fund name")
                     or ""
                 ).upper()
-                qty = _parse_num(norm.get("qty") or norm.get("quantity") or norm.get("shares") or 0)
+                qty = _parse_num(norm.get("qty") or norm.get("quantity") or norm.get("shares") or norm.get("units") or 0)
                 price = _parse_num(
                     norm.get("avg_price")
                     or norm.get("average price")
                     or norm.get("avg cost")
+                    or norm.get("avg nav")
+                    or norm.get("buy nav")
+                    or norm.get("nav")
                     or norm.get("price")
                     or norm.get("ltp")
                     or 0
                 )
+                is_mf = bool(
+                    norm.get("scheme")
+                    or norm.get("scheme name")
+                    or norm.get("fund")
+                    or norm.get("fund name")
+                    or norm.get("units")
+                    or norm.get("nav")
+                    or any(k in sym.lower() for k in ("fund", "elss", "flexi", "midcap", "smallcap", "liquid", "direct", "growth"))
+                )
                 if sym and qty > 0 and price > 0:
-                    parsed_rows.append({"symbol": sym, "quantity": qty, "price": price})
+                    parsed_rows.append({"symbol": sym[:50], "name": sym[:255], "quantity": qty, "price": price, "is_mf": is_mf})
 
         if not parsed_rows:
             for ln in lines:
@@ -326,9 +342,9 @@ async def import_statement_for_account(
             if not asset:
                 asset = Asset(
                     symbol=sym,
-                    name=sym,
-                    type=AssetType.STOCK,
-                    exchange=AssetExchange.NSE,
+                    name=item.get("name", sym),
+                    type=AssetType.MUTUAL_FUND if item.get("is_mf") else AssetType.STOCK,
+                    exchange=AssetExchange.AMFI if item.get("is_mf") else AssetExchange.NSE,
                     currency="INR",
                     current_price=item["price"],
                 )
