@@ -48,7 +48,7 @@ async def lifespan(app: FastAPI):
     import asyncio
     logger.info("starting_application", version=settings.APP_VERSION, environment=settings.ENVIRONMENT)
     try:
-        await asyncio.wait_for(init_db(), timeout=8.0)
+        await asyncio.wait_for(init_db(), timeout=45.0)
         logger.info("database_initialized")
     except Exception as e:
         logger.warning("database_init_skipped", detail=str(e))

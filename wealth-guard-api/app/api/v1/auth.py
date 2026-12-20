@@ -314,7 +314,7 @@ async def oauth_login(provider: str, request: Request):
             msg = urlencode({"oauth_error": "Google login is not configured yet. Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in Render."})
             return RedirectResponse(f"{frontend}/login?{msg}")
         params = urlencode({
-            "client_id": settings.GOOGLE_CLIENT_ID,
+            "client_id": settings.GOOGLE_CLIENT_ID.strip(),
             "redirect_uri": _build_callback_url(request, "google"),
             "response_type": "code",
             "scope": "openid email profile",
@@ -364,8 +364,8 @@ async def oauth_callback(
                     "https://oauth2.googleapis.com/token",
                     data={
                         "code": code,
-                        "client_id": settings.GOOGLE_CLIENT_ID,
-                        "client_secret": settings.GOOGLE_CLIENT_SECRET,
+                        "client_id": (settings.GOOGLE_CLIENT_ID or "").strip(),
+                        "client_secret": (settings.GOOGLE_CLIENT_SECRET or "").strip(),
                         "redirect_uri": _build_callback_url(request, "google"),
                         "grant_type": "authorization_code",
                     },
@@ -373,7 +373,8 @@ async def oauth_callback(
                 token_data = token_res.json()
                 access_tok = token_data.get("access_token")
                 if not access_tok:
-                    raise ValueError("Failed to obtain Google access token.")
+                    err_detail = token_data.get("error_description") or token_data.get("error") or "Failed to obtain Google access token."
+                    raise ValueError(f"Google token error: {err_detail}")
                 user_res = await client.get(
                     "https://www.googleapis.com/oauth2/v2/userinfo",
                     headers={"Authorization": f"Bearer {access_tok}"},
