@@ -71,7 +71,9 @@ export function AuthLayout() {
         <div className="my-auto flex flex-col items-center w-full">
           {/* Mobile Brand Header */}
           <div className="lg:hidden mb-8">
-            <BrandLogo size="sm" badge="Private" />
+            <Link to="/" aria-label="Back to WealthGuard Home">
+              <BrandLogo size="sm" badge="Private" />
+            </Link>
           </div>
 
           <div className="w-full max-w-[420px] card p-6 sm:p-8">

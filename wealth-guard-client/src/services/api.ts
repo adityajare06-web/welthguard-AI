@@ -96,7 +96,20 @@ class ApiService {
     localStorage.removeItem('wg_refresh_token')
     localStorage.removeItem('wg_user')
 
-    if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+    const publicPaths = [
+      '/',
+      '/home',
+      '/login',
+      '/register',
+      '/forgot-password',
+      '/reset-password',
+      '/privacy',
+      '/terms',
+      '/cookies',
+      '/refund-policy',
+      '/licenses',
+    ]
+    if (!publicPaths.includes(window.location.pathname)) {
       window.location.href = '/login'
     }
   }
