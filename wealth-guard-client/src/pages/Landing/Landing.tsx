@@ -4,6 +4,7 @@ import { BrandLogo } from '@components/common/BrandLogo'
 import { AmbientBackground } from '@components/common/AmbientBackground'
 import { LegalFooter } from '@components/common/LegalFooter'
 import { TiltCard } from '@components/common/TiltCard'
+import { EcosystemLogo } from '@components/common/BrandEcosystemLogos'
 import {
   ArrowDown,
   ArrowRight,
@@ -432,29 +433,25 @@ export function Landing() {
             <TiltCard className="md:col-span-3 lg:col-span-7 p-6 flex flex-col justify-between min-h-[290px]">
               <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
                 {[
-                  { code: 'AO', name: 'Angel One', accent: 'text-emerald-400 border-emerald-500/25 bg-emerald-500/10' },
-                  { code: 'ZK', name: 'Zerodha', accent: 'text-sky-400 border-sky-500/25 bg-sky-500/10' },
-                  { code: 'GW', name: 'Groww', accent: 'text-teal-400 border-teal-500/25 bg-teal-500/10' },
-                  { code: 'DH', name: 'Dhan', accent: 'text-amber-400 border-amber-500/25 bg-amber-500/10' },
-                  { code: 'UP', name: 'Upstox', accent: 'text-violet-400 border-violet-500/25 bg-violet-500/10' },
-                  { code: 'HD', name: 'HDFC Bank', accent: 'text-blue-400 border-blue-500/25 bg-blue-500/10' },
-                  { code: 'SB', name: 'SBI', accent: 'text-cyan-400 border-cyan-500/25 bg-cyan-500/10' },
-                  { code: 'IC', name: 'ICICI', accent: 'text-orange-400 border-orange-500/25 bg-orange-500/10' },
-                  { code: '₿', name: 'Bitcoin', accent: 'text-amber-300 border-amber-400/25 bg-amber-500/10' },
-                  { code: 'Ξ', name: 'Ethereum', accent: 'text-indigo-300 border-indigo-400/25 bg-indigo-500/10' },
-                  { code: '◎', name: 'Solana', accent: 'text-emerald-300 border-emerald-400/25 bg-emerald-500/10' },
-                  { code: '◈', name: 'Polygon', accent: 'text-purple-300 border-purple-400/25 bg-purple-500/10' },
+                  { id: 'angelone', name: 'Angel One' },
+                  { id: 'zerodha', name: 'Zerodha' },
+                  { id: 'groww', name: 'Groww' },
+                  { id: 'dhan', name: 'Dhan' },
+                  { id: 'upstox', name: 'Upstox' },
+                  { id: 'hdfc', name: 'HDFC Bank' },
+                  { id: 'sbi', name: 'SBI' },
+                  { id: 'icici', name: 'ICICI' },
+                  { id: 'bitcoin', name: 'Bitcoin' },
+                  { id: 'ethereum', name: 'Ethereum' },
+                  { id: 'solana', name: 'Solana' },
+                  { id: 'polygon', name: 'Polygon' },
                 ].map((item) => (
                   <div
                     key={item.name}
-                    className="p-2.5 rounded-xl bg-[#09090C] border border-white/[0.08] flex flex-col items-center justify-center gap-1.5 text-center"
+                    className="p-2.5 rounded-xl bg-[#09090C] border border-white/[0.08] flex flex-col items-center justify-center gap-1.5 text-center hover:border-white/[0.18] transition-colors"
                   >
-                    <span
-                      className={`w-8 h-8 rounded-full border font-mono text-xs font-bold flex items-center justify-center ${item.accent}`}
-                    >
-                      {item.code}
-                    </span>
-                    <span className="text-[10px] font-mono text-zinc-400 truncate w-full">{item.name}</span>
+                    <EcosystemLogo id={item.id} />
+                    <span className="text-[10px] font-mono text-zinc-300 truncate w-full">{item.name}</span>
                   </div>
                 ))}
               </div>
