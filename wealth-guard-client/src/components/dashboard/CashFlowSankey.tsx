@@ -211,12 +211,19 @@ export function CashFlowSankey({
         'Z',
       ].join(' ')
 
+      const cy0 = y0 + sh / 2
+      const cy1 = y1 + th / 2
+      const centerD = `M ${x0} ${cy0} C ${mx} ${cy0}, ${mx} ${cy1}, ${x1} ${cy1}`
+
       return {
         id: `link_${idx}`,
         source: l.source,
         target: l.target,
         value: l.value,
         d,
+        centerD,
+        thickness: Math.min(sh, th),
+        dur: `${(2.4 + (idx % 4) * 0.45).toFixed(2)}s`,
         sColor: s.color,
         tColor: t.color,
       }
@@ -226,6 +233,9 @@ export function CashFlowSankey({
       target: string
       value: number
       d: string
+      centerD: string
+      thickness: number
+      dur: string
       sColor: string
       tColor: string
     }>
@@ -315,22 +325,52 @@ export function CashFlowSankey({
             </text>
           ))}
 
-          {/* Flow Ribbons */}
-          {layout.linkPaths.map((l) => {
+          {/* Flow Ribbons + Flowing Streamlines & Particles */}
+          {layout.linkPaths.map((l, idx) => {
             const isHighlighted =
               !hoveredId || hoveredId === l.source || hoveredId === l.target || hoveredId === l.id
             return (
-              <path
-                key={l.id}
-                d={l.d}
-                fill={`url(#grad-${l.id})`}
-                opacity={isHighlighted ? 0.85 : 0.15}
-                className="transition-opacity duration-200 cursor-pointer"
-                onMouseEnter={() => setHoveredId(l.id)}
-                onMouseLeave={() => setHoveredId(null)}
-              >
-                <title>{`₹${l.value.toLocaleString('en-IN')}`}</title>
-              </path>
+              <g key={l.id}>
+                <path
+                  d={l.d}
+                  fill={`url(#grad-${l.id})`}
+                  opacity={isHighlighted ? 0.85 : 0.15}
+                  className="transition-opacity duration-200 cursor-pointer"
+                  onMouseEnter={() => setHoveredId(l.id)}
+                  onMouseLeave={() => setHoveredId(null)}
+                >
+                  <title>{`₹${l.value.toLocaleString('en-IN')}`}</title>
+                </path>
+
+                {/* Animated Flowing Streamline */}
+                <path
+                  d={l.centerD}
+                  fill="none"
+                  stroke={l.tColor}
+                  strokeOpacity={isHighlighted ? 0.45 : 0.08}
+                  strokeWidth={Math.max(1.5, Math.min(3.5, l.thickness * 0.12))}
+                  strokeDasharray="10 18"
+                  strokeLinecap="round"
+                  className="sankey-flow-stream pointer-events-none"
+                />
+
+                {/* Glowing Capital Flow Particle */}
+                {isHighlighted && (
+                  <circle
+                    r={hoveredId ? 3.2 : 2.4}
+                    fill="#ffffff"
+                    fillOpacity="0.85"
+                    className="pointer-events-none"
+                  >
+                    <animateMotion
+                      path={l.centerD}
+                      dur={l.dur}
+                      begin={`${(idx * 0.35) % 2}s`}
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                )}
+              </g>
             )
           })}
 

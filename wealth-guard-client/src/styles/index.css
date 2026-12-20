@@ -154,10 +154,25 @@
 
   @media (prefers-reduced-motion: reduce) {
     .preserve-3d,
-    .tilt-card-3d {
+    .tilt-card-3d,
+    .sankey-flow-stream {
       transform: none !important;
       transition: none !important;
+      animation: none !important;
     }
+  }
+
+  @keyframes sankey-flow {
+    from {
+      stroke-dashoffset: 56;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .sankey-flow-stream {
+    animation: sankey-flow 1.8s linear infinite;
   }
 
   .card-header {
