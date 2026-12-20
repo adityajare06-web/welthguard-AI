@@ -1,4 +1,4 @@
-import { Outlet, Navigate } from 'react-router-dom'
+import { Outlet, Navigate, Link } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
 import { BrandLogo } from '@components/common/BrandLogo'
 import { SpatialVaultScene } from '@components/common/SpatialVaultScene'
@@ -30,7 +30,9 @@ export function AuthLayout() {
 
         {/* Top Brand */}
         <div className="relative z-10">
-          <BrandLogo size="md" badge="Private" />
+          <Link to="/" aria-label="Back to WealthGuard Home">
+            <BrandLogo size="md" badge="Private" />
+          </Link>
         </div>
 
         {/* Center Editorial Copy & Snapshot */}
