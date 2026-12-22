@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BrandLogo } from '@components/common/BrandLogo'
 import { LegalFooter } from '@components/common/LegalFooter'
@@ -80,7 +80,57 @@ const CHROMATIC_MODULES = [
 export function Landing() {
   const [activeTab, setActiveTab] = useState<PreviewTab>('dashboard')
   const [aiQuery, setAiQuery] = useState('')
+  const [heroVideoReady, setHeroVideoReady] = useState(false)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
+  const starCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setPrefersReducedMotion(mq.matches)
+    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    const canvas = starCanvasRef.current
+    if (!canvas) return
+    const drawStars = () => {
+      const parent = canvas.parentElement
+      if (!parent) return
+      const width = parent.clientWidth
+      const height = parent.clientHeight
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.max(1, Math.floor(width * dpr))
+      canvas.height = Math.max(1, Math.floor(height * dpr))
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, width, height)
+
+      // Deterministic procedural starfield (static; only the video animates the sky)
+      const count = Math.min(260, Math.max(90, Math.floor((width * height) / 4800)))
+      let seed = 1337
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647
+        return (seed - 1) / 2147483646
+      }
+      for (let i = 0; i < count; i++) {
+        const x = rand() * width
+        const y = rand() * height * 0.85
+        const r = rand() > 0.86 ? 1.35 : 0.8
+        const alpha = 0.2 + rand() * 0.65
+        ctx.fillStyle = `rgba(247, 247, 248, ${alpha.toFixed(2)})`
+        ctx.beginPath()
+        ctx.arc(x, y, r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    drawStars()
+    window.addEventListener('resize', drawStars)
+    return () => window.removeEventListener('resize', drawStars)
+  }, [])
 
   const handlePromptSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -139,47 +189,69 @@ export function Landing() {
       </header>
 
       <main id="main-content">
-        {/* Section 1: Atmospheric Sky-to-Obsidian Hero */}
-        <section
-          className="relative overflow-hidden border-b border-white/[0.06]"
-          style={{
-            background:
-              'linear-gradient(180deg, #0f1011 0%, rgb(19,29,39) 24%, rgba(26,71,136,0.42) 62%, #0f1011 100%)',
-          }}
-        >
-          {/* Custom Generated Origin Sky-to-Obsidian Horizon Artwork */}
-          <img
-            src="/images/hero-gallery-bg.jpg"
-            alt=""
+        {/* Section 1: Royal Violet Starfield & Glowing Planet Rim Hero */}
+        <section className="relative overflow-hidden border-b border-white/[0.08] bg-[#000000]">
+          {/* Procedural Static Starfield Canvas */}
+          <canvas
+            ref={starCanvasRef}
             aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-50 pointer-events-none select-none"
+            className="absolute inset-0 w-full h-full pointer-events-none select-none"
+          />
+
+          {/* Violet Planet Rim Fallback / Mobile Glow */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-[420px] sm:h-[540px] pointer-events-none select-none"
             style={{
-              maskImage:
-                'radial-gradient(ellipse 90% 80% at 50% 45%, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 100%)',
-              WebkitMaskImage:
-                'radial-gradient(ellipse 90% 80% at 50% 45%, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 100%)',
+              background:
+                'radial-gradient(ellipse 95% 65% at 50% -8%, rgba(160, 32, 255, 0.42) 0%, rgba(147, 18, 255, 0.22) 38%, rgba(0, 0, 0, 0) 72%)',
             }}
           />
+
+          {/* Desktop Screen-Blended Violet Planet Rim Video */}
+          {!prefersReducedMotion && (
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              onCanPlay={() => setHeroVideoReady(true)}
+              aria-hidden="true"
+              className={`hidden md:block absolute inset-x-0 top-0 w-full h-[640px] object-cover object-top pointer-events-none select-none mix-blend-screen transition-opacity duration-[800ms] ${
+                heroVideoReady ? 'opacity-100' : 'opacity-0'
+              }`}
+              src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/e859f229-8ebd-43fb-a5a0-58006ba75327.mp4"
+            />
+          )}
+
           <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 sm:pt-24 sm:pb-12 text-center space-y-6">
             {/* Promo Eyebrow Badge */}
-            <div className="inline-flex items-center px-8 py-2.5 rounded-full bg-white/[0.12] border border-white/[0.15] font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#fafafa]">
+            <div className="inline-flex items-center px-8 py-2.5 rounded-full bg-white/[0.08] border border-[#9312ff]/40 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#f7f7f8] backdrop-blur-md">
               FREE FOREVER · ZERO HIDDEN FEES · PRIVATE WEALTH OS
             </div>
 
-            {/* Oversized Serif Display Headline (weight 300/400, tight 0.92 leading, italic tension) */}
-            <h1 className="font-display-serif font-light text-5xl sm:text-7xl lg:text-[92px] leading-[0.94] tracking-tight text-white max-w-4xl mx-auto">
-              <em className="italic font-normal">Own</em> your wealth with quiet precision.
+            {/* Oversized Serif Display Headline */}
+            <h1 className="font-display-serif font-light text-5xl sm:text-7xl lg:text-[92px] leading-[0.94] tracking-tight text-[#f7f7f8] max-w-4xl mx-auto">
+              <em
+                className="italic font-normal bg-clip-text text-transparent"
+                style={{
+                  backgroundImage: 'linear-gradient(135deg, #f7f7f8 0%, #d4a6ff 45%, #9312ff 100%)',
+                }}
+              >
+                Own
+              </em>{' '}
+              your wealth with quiet precision.
             </h1>
 
-            <p className="text-base sm:text-lg font-light text-[#9f9fa0] leading-[1.5] max-w-[560px] mx-auto">
+            <p className="text-base sm:text-lg font-light text-[#8b8988] leading-[1.5] max-w-[560px] mx-auto">
               Consolidate Salary &amp; Savings accounts, Indian Demat brokers like Angel One, Dhan &amp; Upstox, and Crypto wallets in one nocturnal financial gallery.
             </p>
 
-            {/* Origin-Style Inline AI Prompt Input + Primary CTA */}
+            {/* Inline AI Prompt Input + Royal Violet Primary CTA */}
             <div className="max-w-xl mx-auto pt-2 space-y-4">
               <form
                 onSubmit={handlePromptSubmit}
-                className="flex items-center gap-2 bg-black border border-white/[0.14] rounded-[8px] py-2 pl-[22px] pr-2"
+                className="flex items-center gap-2 bg-black/80 border border-[#9312ff]/35 rounded-[8px] py-2 pl-[22px] pr-2 backdrop-blur-md focus-within:border-[#a020ff] transition-colors"
               >
                 <input
                   type="text"
@@ -187,12 +259,15 @@ export function Landing() {
                   onChange={(e) => setAiQuery(e.target.value)}
                   placeholder="Where am I overspending this month?"
                   aria-label="Ask WealthGuard AI"
-                  className="flex-1 bg-transparent text-sm sm:text-base text-[#fafafa] placeholder-[#9f9fa0] focus:outline-none"
+                  className="flex-1 bg-transparent text-sm sm:text-base text-[#f7f7f8] placeholder-[#8b8988] focus:outline-none"
                 />
                 <button
                   type="submit"
                   aria-label="Try AI Analyst"
-                  className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors shrink-0"
+                  className="w-9 h-9 rounded-full text-white flex items-center justify-center transition-all shrink-0 hover:shadow-[0_0_20px_rgba(147,18,255,0.65)]"
+                  style={{
+                    background: 'linear-gradient(135deg, #a020ff 0%, #7a1cf8 100%)',
+                  }}
                 >
                   <ArrowRight className="w-4 h-4" />
                 </button>
@@ -201,14 +276,17 @@ export function Landing() {
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <Link
                   to="/register"
-                  className="inline-flex items-center gap-2 bg-white text-black hover:bg-[#f5f5f7] rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-colors duration-200"
+                  className="inline-flex items-center gap-2 text-white rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-all duration-200 hover:shadow-[0_0_26px_rgba(147,18,255,0.55)]"
+                  style={{
+                    background: 'linear-gradient(135deg, #a020ff 0%, #7a1cf8 100%)',
+                  }}
                 >
                   <span>Start Free Workspace</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <a
                   href="#showcase-preview"
-                  className="inline-flex items-center gap-2 border border-white text-white hover:bg-white/[0.08] rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-colors duration-200"
+                  className="inline-flex items-center gap-2 border border-white/25 bg-white/[0.04] text-[#f7f7f8] hover:bg-white/[0.1] rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-colors duration-200"
                 >
                   <span>Explore Product</span>
                 </a>
@@ -222,46 +300,49 @@ export function Landing() {
           </div>
         </section>
 
-        {/* Section 2: Graphite Product Mockup Module (Dark Chrome Frame) */}
-        <section id="showcase-preview" className="relative overflow-hidden bg-[#090a0b] py-20 sm:py-28">
-          {/* Custom Generated Obsidian & Smoked-Glass Monoliths Artwork */}
+        {/* Section 2: Royal Violet Overview & Product Mockup Module */}
+        <section id="showcase-preview" className="relative overflow-hidden bg-[#000000] py-20 sm:py-28">
+          {/* Screen-blended Dashboard Violet Glow Strip */}
           <img
-            src="/images/wealth-vault-art.jpg"
+            src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/e0e14572-12e1-4c08-b471-a21521844945.png"
             alt=""
             aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-30 pointer-events-none select-none"
-            style={{
-              maskImage:
-                'radial-gradient(ellipse 85% 75% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0) 100%)',
-              WebkitMaskImage:
-                'radial-gradient(ellipse 85% 75% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0) 100%)',
-            }}
+            className="pointer-events-none select-none absolute left-1/2 -translate-x-1/2 top-16 w-[1240px] max-w-none mix-blend-screen opacity-80"
           />
+
           <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <ScrollReveal>
               <div className="text-center max-w-2xl mx-auto space-y-3">
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#9f9fa0]">
-                  PRODUCT ARCHITECTURE
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#a020ff]">
+                  OVERVIEW · PRODUCT ARCHITECTURE
                 </p>
-                <h2 className="font-display-serif font-light text-4xl sm:text-5xl leading-[0.95] text-[#f5f5f7]">
-                  Every account, <em className="italic">unified</em> in real time.
+                <h2 className="font-display-serif font-light text-4xl sm:text-5xl leading-[0.95] text-[#f7f7f8]">
+                  Every account, <em className="italic text-[#d4a6ff]">unified</em> in real time.
                 </h2>
               </div>
             </ScrollReveal>
 
             <ScrollPerspectiveReveal>
-              <div className="rounded-[16px] bg-[#2e2e2e] p-4 sm:p-10 lg:p-16">
+              <div className="relative rounded-[16px] p-[1px] bg-gradient-to-b from-[#9312ff]/60 via-[#9312ff]/20 to-white/[0.08] shadow-[0_24px_90px_rgba(147,18,255,0.18)]">
+                {/* Thin Glowing Violet Light Line Along Top Edge */}
                 <div
-                  className="rounded-[16px] border border-white/[0.1] overflow-hidden"
+                  aria-hidden="true"
+                  className="absolute inset-x-12 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#a020ff] to-transparent blur-[1px]"
+                />
+                <div
+                  className="rounded-[15px] overflow-hidden backdrop-blur-xl"
                   style={{
-                    background: 'linear-gradient(135deg, rgb(43,43,44), rgb(19,19,19))',
+                    background: 'linear-gradient(180deg, rgba(16, 12, 24, 0.94) 0%, rgba(8, 8, 12, 0.98) 100%)',
                   }}
                 >
                   {/* Chrome Header & Tab Switcher */}
-                  <div className="px-5 py-3.5 border-b border-white/[0.08] bg-[#0f1011]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#9f9fa0]">
-                      WEALTHGUARD // LIVE WORKSPACE PREVIEW
-                    </span>
+                  <div className="px-5 py-3.5 border-b border-white/[0.08] bg-black/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="w-2 h-2 rounded-full bg-[#9312ff] shadow-[0_0_10px_#9312ff]" />
+                      <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#8b8988]">
+                        WEALTHGUARD // LIVE WORKSPACE PREVIEW
+                      </span>
+                    </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
                       {[
@@ -274,11 +355,16 @@ export function Landing() {
                           key={tab.id}
                           type="button"
                           onClick={() => setActiveTab(tab.id as PreviewTab)}
-                          className={`px-3 py-1 rounded-[8px] font-mono text-[11px] uppercase tracking-[0.06em] transition-colors ${
+                          className={`px-3 py-1 rounded-[8px] font-mono text-[11px] uppercase tracking-[0.06em] transition-all ${
                             activeTab === tab.id
-                              ? 'bg-white text-black font-medium'
-                              : 'text-[#9f9fa0] hover:text-white bg-white/[0.05]'
+                              ? 'text-white font-medium shadow-[0_0_16px_rgba(147,18,255,0.45)]'
+                              : 'text-[#8b8988] hover:text-white bg-white/[0.04]'
                           }`}
+                          style={
+                            activeTab === tab.id
+                              ? { background: 'linear-gradient(135deg, #a020ff 0%, #7a1cf8 100%)' }
+                              : undefined
+                          }
                         >
                           {tab.label}
                         </button>
@@ -287,55 +373,108 @@ export function Landing() {
                   </div>
 
                   {/* Preview Canvas */}
-                  <div className="p-5 sm:p-8 bg-[#0f1011] space-y-6">
+                  <div className="p-5 sm:p-8 bg-[#07070a]/90 space-y-6">
                     {activeTab === 'dashboard' && (
                       <div className="space-y-6">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                           {[
-                            { label: 'NET INBOUND', val: '₹2,09,000', sub: 'Salary + Dividends', icon: ArrowUpRight, accent: 'text-[#00b3dd]' },
-                            { label: 'NET OUTBOUND', val: '₹64,250', sub: 'Categorized UPI & Bills', icon: ArrowDownRight, accent: 'text-[#dd90d8]' },
-                            { label: 'NET CASH FLOW', val: '+₹1,44,750', sub: '69.3% savings rate', icon: Wallet, accent: 'text-[#00b3dd]' },
-                            { label: 'PORTFOLIO CORPUS', val: '₹18,45,800', sub: '+14.8% unrealized', icon: TrendingUp, accent: 'text-[#847dff]' },
+                            { label: 'NET INBOUND', val: '₹2,09,000', delta: '+12.5%', up: true, sub: 'Salary + Dividends', icon: ArrowUpRight },
+                            { label: 'NET OUTBOUND', val: '₹64,250', delta: '-3.1%', up: false, sub: 'Categorized UPI & Bills', icon: ArrowDownRight },
+                            { label: 'NET CASH FLOW', val: '+₹1,44,750', delta: '+18.4%', up: true, sub: '69.3% savings rate', icon: Wallet },
+                            { label: 'PORTFOLIO CORPUS', val: '₹18,45,800', delta: '+14.8%', up: true, sub: 'Angel One + Mutual Funds', icon: TrendingUp },
                           ].map((k) => {
                             const Icon = k.icon
                             return (
-                              <div key={k.label} className="p-4 rounded-[12px] bg-[#17181a] border border-white/[0.06] space-y-1.5">
+                              <div key={k.label} className="p-4 rounded-[12px] bg-white/[0.03] border border-white/[0.08] space-y-1.5">
                                 <div className="flex items-center justify-between">
-                                  <span className="font-mono text-[10px] tracking-[0.14em] text-[#9f9fa0]">{k.label}</span>
-                                  <Icon className={`w-4 h-4 ${k.accent}`} />
+                                  <span className="font-mono text-[10px] tracking-[0.14em] text-[#8b8988]">{k.label}</span>
+                                  <Icon className="w-4 h-4 text-[#a020ff]" />
                                 </div>
-                                <p className="text-xl font-mono font-medium text-white tabular-nums">{k.val}</p>
-                                <p className="text-[11px] text-[#9f9fa0]">{k.sub}</p>
+                                <div className="flex items-baseline justify-between gap-2">
+                                  <p className="text-xl font-mono font-medium text-[#f7f7f8] tabular-nums">{k.val}</p>
+                                  <span
+                                    className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                                    style={{
+                                      color: k.up ? '#45b558' : '#f03b2a',
+                                      backgroundColor: k.up ? 'rgba(69,181,88,0.12)' : 'rgba(240,59,42,0.12)',
+                                    }}
+                                  >
+                                    {k.delta}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-[#8b8988]">{k.sub}</p>
                               </div>
                             )
                           })}
                         </div>
 
-                        <div className="p-5 rounded-[12px] bg-[#17181a] border border-white/[0.06] space-y-3">
-                          <div className="flex items-center justify-between">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#9f9fa0]">
-                              CASHFLOW TELEMETRY · CYAN SIGNAL
-                            </span>
-                            <span className="font-mono text-[11px] text-[#00b3dd]">+18.4% VS LAST MONTH</span>
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                          {/* Violet Area Chart */}
+                          <div className="lg:col-span-8 p-5 rounded-[12px] bg-white/[0.03] border border-white/[0.08] space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8b8988]">
+                                DAILY DYNAMICS · CASHFLOW &amp; NET WORTH
+                              </span>
+                              <span className="font-mono text-[11px] text-[#45b558]">+18.4% VS LAST MONTH</span>
+                            </div>
+                            <svg viewBox="0 0 800 150" className="w-full h-36 overflow-visible" aria-hidden="true">
+                              <defs>
+                                <linearGradient id="violetAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="0%" stopColor="#9312ff" stopOpacity="0.42" />
+                                  <stop offset="100%" stopColor="#9312ff" stopOpacity="0" />
+                                </linearGradient>
+                              </defs>
+                              {[35, 75, 115].map((y) => (
+                                <line key={y} x1="0" y1={y} x2="800" y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 6" />
+                              ))}
+                              <path
+                                d="M 0 115 C 110 100, 190 72, 290 78 C 390 84, 470 42, 580 48 C 660 52, 730 24, 800 16 L 800 150 L 0 150 Z"
+                                fill="url(#violetAreaGrad)"
+                              />
+                              <path
+                                d="M 0 115 C 110 100, 190 72, 290 78 C 390 84, 470 42, 580 48 C 660 52, 730 24, 800 16"
+                                fill="none"
+                                stroke="#a020ff"
+                                strokeWidth="2.5"
+                              />
+                              <path
+                                d="M 0 132 C 110 128, 190 120, 290 124 C 390 128, 470 112, 580 116 C 660 120, 730 104, 800 96"
+                                fill="none"
+                                stroke="#8b8988"
+                                strokeWidth="1.5"
+                                strokeDasharray="4 4"
+                              />
+                            </svg>
                           </div>
-                          <svg viewBox="0 0 800 150" className="w-full h-36 overflow-visible" aria-hidden="true">
-                            {[35, 75, 115].map((y) => (
-                              <line key={y} x1="0" y1={y} x2="800" y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 6" />
-                            ))}
-                            <path
-                              d="M 0 115 C 110 100, 190 72, 290 78 C 390 84, 470 42, 580 48 C 660 52, 730 24, 800 16"
-                              fill="none"
-                              stroke="#00b3dd"
-                              strokeWidth="2.5"
-                            />
-                            <path
-                              d="M 0 132 C 110 128, 190 120, 290 124 C 390 128, 470 112, 580 116 C 660 120, 730 104, 800 96"
-                              fill="none"
-                              stroke="#6a6b6b"
-                              strokeWidth="1.5"
-                              strokeDasharray="4 4"
-                            />
-                          </svg>
+
+                          {/* Monthly Summary Card */}
+                          <div className="lg:col-span-4 p-5 rounded-[12px] bg-white/[0.03] border border-white/[0.08] flex flex-col justify-between space-y-4">
+                            <div>
+                              <p className="text-sm font-medium text-[#f7f7f8]">December 2026</p>
+                              <p className="text-[11px] text-[#8b8988] mt-0.5">Start date–Now (monthly)</p>
+                            </div>
+                            <div className="space-y-2.5 text-xs">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[#8b8988]">Monthly SIPs</span>
+                                <span className="font-mono text-[#f7f7f8]">
+                                  ₹25,000 <span className="text-[#45b558]">+8.4%</span>
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <span className="text-[#8b8988]">Avg. broker sync</span>
+                                <span className="font-mono text-[#f7f7f8]">0.42s</span>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <span className="text-[#8b8988]">Savings rate</span>
+                                <span className="font-mono text-[#f7f7f8]">
+                                  69.3% <span className="text-[#45b558]">+2.1%</span>
+                                </span>
+                              </div>
+                            </div>
+                            <div className="pt-3 border-t border-white/[0.08] text-[11px] text-[#8b8988]">
+                              Connected: <span className="text-[#f7f7f8]">Angel One · Slice · Zerodha</span>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     )}
