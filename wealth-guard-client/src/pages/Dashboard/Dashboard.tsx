@@ -120,13 +120,13 @@ export function Dashboard() {
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-emerald-400">
-            Financial Home
+          <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#00b3dd]">
+            FINANCIAL GALLERY
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-white mt-1">
-            Good to see you, {firstName}.
+          <h1 className="font-display-serif font-light text-4xl sm:text-[44px] leading-[0.95] tracking-tight text-white mt-1.5">
+            <em className="italic">Good</em> to see you, {firstName}.
           </h1>
-          <p className="text-sm text-zinc-400 mt-0.5">
+          <p className="text-sm font-light text-[#9f9fa0] mt-1.5">
             Live cash flow, category allocation, and net worth telemetry.
           </p>
         </div>

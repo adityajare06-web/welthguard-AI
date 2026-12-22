@@ -46,8 +46,13 @@ export function Register() {
   return (
     <div className="w-full">
       <div className="mb-8">
-        <h2 className="text-2xl font-semibold tracking-tight text-white">Create your account</h2>
-        <p className="text-sm text-zinc-400 mt-1.5">
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#9f9fa0] mb-2">
+          NEW WORKSPACE
+        </p>
+        <h2 className="font-display-serif font-light text-3xl sm:text-4xl leading-[0.95] text-white">
+          <em className="italic">Create</em> your account
+        </h2>
+        <p className="text-sm font-light text-[#9f9fa0] mt-2">
           Set up your encrypted portfolio and wealth workspace.
         </p>
       </div>
@@ -199,7 +204,9 @@ export function Register() {
           <div className="w-full border-t border-white/[0.08]" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-[#0C0C0F] px-3 text-zinc-500">or</span>
+          <span className="bg-[#17181a] px-3 font-mono text-[10px] uppercase tracking-widest text-[#9f9fa0]">
+            or
+          </span>
         </div>
       </div>
 

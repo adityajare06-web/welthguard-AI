@@ -79,7 +79,7 @@ export function TopBar({
   }, [])
 
   return (
-    <header className="h-16 bg-[#050507]/85 backdrop-blur-xl border-b border-white/[0.08] flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-40">
+    <header className="h-16 bg-[#0f1011]/75 backdrop-blur-[24px] border-b border-white/[0.08] flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-40">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -89,9 +89,9 @@ export function TopBar({
         >
           <Menu className="w-4 h-4" />
         </button>
-        <h1 className="text-sm font-semibold text-white tracking-tight">{pageTitle}</h1>
-        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.1] text-zinc-300 text-[11px] font-mono">
-          <span className="w-1.5 h-1.5 rounded-full bg-zinc-200" />
+        <h1 className="font-display-serif text-xl font-light text-white tracking-tight">{pageTitle}</h1>
+        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.08] border border-white/[0.15] text-[#f5f5f7] text-[10px] font-mono uppercase tracking-[0.12em]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#00b3dd]" />
           Encrypted
         </span>
       </div>

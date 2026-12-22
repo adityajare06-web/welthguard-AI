@@ -38,9 +38,14 @@ export function Login() {
   return (
     <div className="w-full">
       <div className="mb-8">
-        <h2 className="text-2xl font-semibold tracking-tight text-white">Sign in to your account</h2>
-        <p className="text-sm text-zinc-400 mt-1.5">
-          Enter your credentials to access your private wealth vault.
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#9f9fa0] mb-2">
+          VAULT ACCESS
+        </p>
+        <h2 className="font-display-serif font-light text-3xl sm:text-4xl leading-[0.95] text-white">
+          <em className="italic">Sign in</em> to your account
+        </h2>
+        <p className="text-sm font-light text-[#9f9fa0] mt-2">
+          Enter your credentials to access your private wealth gallery.
         </p>
       </div>
 
@@ -134,7 +139,9 @@ export function Login() {
           <div className="w-full border-t border-white/[0.08]" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-[#0C0C0F] px-3 text-zinc-500">or</span>
+          <span className="bg-[#17181a] px-3 font-mono text-[10px] uppercase tracking-widest text-[#9f9fa0]">
+            or
+          </span>
         </div>
       </div>
 
