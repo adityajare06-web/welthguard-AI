@@ -1,7 +1,7 @@
 import { Outlet, Navigate, Link, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuth } from '@context/AuthContext'
-import { Circle } from 'lucide-react'
+import { BrandLogo } from '@components/common/BrandLogo'
 
 const AUTH_HERO_VIDEO_URL =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260506_081238_406ed0e3-5d83-436e-a512-0bbff7ec5b95.mp4'
@@ -78,10 +78,9 @@ export function AuthLayout() {
             <Link
               to="/"
               aria-label="Back to WealthGuard Home"
-              className="inline-flex items-center justify-center gap-2.5 text-white hover:opacity-90 transition-opacity"
+              className="inline-flex items-center justify-center hover:opacity-90 transition-opacity"
             >
-              <Circle className="w-5 h-5 fill-white text-white" />
-              <span className="text-xl font-semibold tracking-tight">WealthGuard</span>
+              <BrandLogo size="md" badge="Private" />
             </Link>
           </motion.div>
 
@@ -125,10 +124,9 @@ export function AuthLayout() {
             <Link
               to="/"
               aria-label="Back to WealthGuard Home"
-              className="inline-flex items-center gap-2 text-white"
+              className="inline-flex items-center"
             >
-              <Circle className="w-5 h-5 fill-white text-white" />
-              <span className="text-xl font-semibold tracking-tight">WealthGuard</span>
+              <BrandLogo size="sm" badge="Private" />
             </Link>
           </div>
 
