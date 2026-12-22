@@ -90,8 +90,23 @@ def _auto_categorize(description: str, tx_type: TransactionType) -> TransactionC
 
 
 def _parse_date_safe(val: str) -> date:
-    cleaned = val.strip()
-    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%m/%d/%Y", "%d %b %Y"):
+    cleaned = re.sub(r"\s+", " ", val.strip())
+    for fmt in (
+        "%Y-%m-%d",
+        "%d-%m-%Y",
+        "%d/%m/%Y",
+        "%d-%m-%y",
+        "%d/%m/%y",
+        "%m/%d/%Y",
+        "%d %b %Y",
+        "%d %b, %Y",
+        "%b %d, %Y",
+        "%b %d %Y",
+        "%d-%b-%Y",
+        "%d-%b-%y",
+        "%d %B %Y",
+        "%d %B, %Y",
+    ):
         try:
             return datetime.strptime(cleaned, fmt).date()
         except ValueError:
@@ -782,6 +797,105 @@ async def sync_broker_token_holdings(
     return await _upsert_demat_holdings(db, current_user, account, broker, parsed)
 
 
+def _chunk_text_by_lines(text: str, max_chars: int = 12000, max_chunks: int = 4) -> List[str]:
+    """Split extracted PDF text into line-aligned chunks so multi-page statements are not truncated."""
+    chunks: List[str] = []
+    current: List[str] = []
+    current_len = 0
+    for line in text.splitlines():
+        if current and current_len + len(line) + 1 > max_chars:
+            chunks.append("\n".join(current))
+            if len(chunks) >= max_chunks:
+                return chunks
+            current = [line]
+            current_len = len(line) + 1
+        else:
+            current.append(line)
+            current_len += len(line) + 1
+    if current and len(chunks) < max_chunks:
+        chunks.append("\n".join(current))
+    return chunks
+
+
+def _extract_bank_rows_from_pdf_text(full_text: str) -> List[Dict[str, Any]]:
+    """Fallback regex parser for Indian bank/Slice PDF text supporting both incoming and outgoing rows."""
+    skip_phrases = (
+        "opening balance",
+        "closing balance",
+        "statement period",
+        "available balance",
+        "total debit",
+        "total credit",
+        "page ",
+    )
+    date_re = re.compile(
+        r"(\d{4}-\d{2}-\d{2}|\d{1,2}[-/ ]\w{3,9}[-/ ,]+\d{2,4}|\b[A-Za-z]{3}\s+\d{1,2},?\s+\d{4}\b|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})"
+    )
+    # Match signed/currency amounts (even integers < 1000 like -₹450) OR standard decimal/comma amounts
+    amt_re = re.compile(
+        r"([+-])?\s*(?:₹|inr|rs\.?)\s*([+-])?\s*([\d,]+(?:\.\d{1,2})?)\s*(cr|dr|credited|debited)?\b"
+        r"|([+-])\s*([\d,]+(?:\.\d{1,2})?)\s*(cr|dr|credited|debited)?\b"
+        r"|\b([\d,]+\.\d{2}|\d{1,3}(?:,\d{2,3})+)\s*(cr|dr|credited|debited)?\b",
+        re.IGNORECASE,
+    )
+    debit_kw = re.compile(r"\b(dr|debit|debited|wdl|withdrawal|paid|sent|upi/dr|imps/dr|neft/dr|atm|pos)\b", re.IGNORECASE)
+    credit_kw = re.compile(r"\b(cr|credit(?!\s*card)|credited|salary|refund|deposit|received|upi/cr|imps/cr|neft/cr|cashback|interest)\b", re.IGNORECASE)
+
+    tx_rows: List[Dict[str, Any]] = []
+    current_date: Optional[date] = None
+    pending_desc: str = ""
+
+    for ln in full_text.splitlines():
+        clean = re.sub(r"\s+", " ", ln).strip()
+        if not clean or any(skip in clean.lower() for skip in skip_phrases):
+            continue
+
+        date_m = date_re.search(clean)
+        if date_m:
+            current_date = _parse_date_safe(date_m.group(1))
+
+        amt_m = amt_re.search(clean)
+        if not amt_m:
+            # Keep non-amount line as context description for multi-line PDF layouts (e.g. Slice)
+            if len(clean) >= 3 and not clean.isdigit():
+                pending_desc = clean[:200]
+            continue
+
+        if current_date is None:
+            continue
+
+        sign = amt_m.group(1) or amt_m.group(2) or amt_m.group(5) or ""
+        num_str = amt_m.group(3) or amt_m.group(6) or amt_m.group(8) or ""
+        tag = (amt_m.group(4) or amt_m.group(7) or amt_m.group(9) or "").lower()
+
+        amt = abs(_parse_num(num_str))
+        if amt <= 0:
+            continue
+
+        context = f"{pending_desc} {clean}".strip()
+        if sign == "-" or tag in ("dr", "debited"):
+            tx_type = TransactionType.EXPENSE
+        elif sign == "+" or tag in ("cr", "credited"):
+            tx_type = TransactionType.INCOME
+        elif debit_kw.search(context) and not credit_kw.search(clean):
+            tx_type = TransactionType.EXPENSE
+        elif credit_kw.search(context):
+            tx_type = TransactionType.INCOME
+        else:
+            tx_type = TransactionType.EXPENSE
+
+        desc = clean if date_m or not pending_desc else f"{pending_desc} ({clean})"
+        tx_rows.append({
+            "date": current_date,
+            "description": desc[:200],
+            "amount": amt,
+            "type": tx_type,
+        })
+        pending_desc = ""
+
+    return tx_rows
+
+
 @router.post("/{account_id}/import-pdf")
 async def import_pdf_statement(
     account_id: UUID,
@@ -838,34 +952,40 @@ async def import_pdf_statement(
                 )
                 if is_demat
                 else (
-                    "Extract bank transactions from this Indian bank/Slice statement PDF text. "
+                    "Extract ALL bank transactions (BOTH outgoing expenses/debits/withdrawals AND incoming income/credits/deposits) "
+                    "from this Indian bank/Slice statement PDF text. "
                     "Return ONLY a JSON array of objects with keys: date (YYYY-MM-DD), description, amount (positive number), type ('income' or 'expense'). "
-                    "Ignore opening/closing balance summary lines."
+                    "Rules: "
+                    "1. Outgoing money (Debit, Dr, Withdrawal, UPI payment out, transfer out, ATM, negative amounts like -450) MUST be included with type='expense' and positive amount. "
+                    "2. Incoming money (Credit, Cr, Deposit, Salary, Refund, received, positive amounts like +1000) MUST be included with type='income' and positive amount. "
+                    "3. Never include the running balance column as a transaction amount, and ignore opening/closing balance summary lines."
                 )
             )
+            chunks = [full_text[:14000]] if is_demat else _chunk_text_by_lines(full_text)
             async with httpx.AsyncClient(timeout=30.0) as client:
-                groq_res = await client.post(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {settings.GROQ_API_KEY.strip()}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": "llama-3.3-70b-versatile",
-                        "temperature": 0.0,
-                        "messages": [
-                            {"role": "system", "content": "You are a strict financial parser that outputs only valid JSON arrays."},
-                            {"role": "user", "content": f"{prompt}\n\nSTATEMENT TEXT:\n{full_text[:14000]}"},
-                        ],
-                    },
-                )
-                if groq_res.status_code == 200:
-                    raw_content = groq_res.json()["choices"][0]["message"]["content"].strip()
-                    m = re.search(r"\[.*\]", raw_content, re.DOTALL)
-                    if m:
-                        parsed_json = json.loads(m.group(0))
-                        if isinstance(parsed_json, list):
-                            ai_rows = parsed_json
+                for chunk in chunks:
+                    groq_res = await client.post(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {settings.GROQ_API_KEY.strip()}",
+                            "Content-Type": "application/json",
+                        },
+                        json={
+                            "model": "llama-3.3-70b-versatile",
+                            "temperature": 0.0,
+                            "messages": [
+                                {"role": "system", "content": "You are a strict financial parser that outputs only valid JSON arrays."},
+                                {"role": "user", "content": f"{prompt}\n\nSTATEMENT TEXT:\n{chunk}"},
+                            ],
+                        },
+                    )
+                    if groq_res.status_code == 200:
+                        raw_content = groq_res.json()["choices"][0]["message"]["content"].strip()
+                        m = re.search(r"\[.*\]", raw_content, re.DOTALL)
+                        if m:
+                            parsed_json = json.loads(m.group(0))
+                            if isinstance(parsed_json, list):
+                                ai_rows.extend(parsed_json)
         except Exception:
             ai_rows = []
 
@@ -891,39 +1011,42 @@ async def import_pdf_statement(
     # Bank / Salary / Savings transactions
     tx_rows: List[Dict[str, Any]] = []
     for item in ai_rows:
-        amt = _parse_num(item.get("amount") or 0)
-        if amt <= 0:
+        if not isinstance(item, dict):
             continue
-        desc = str(item.get("description") or "Bank Entry").strip()[:200]
-        raw_t = str(item.get("type") or "expense").lower()
-        tx_type = TransactionType.INCOME if raw_t in ("income", "credit", "cr") else TransactionType.EXPENSE
+        desc = str(item.get("description") or item.get("narration") or item.get("particulars") or "Bank Entry").strip()[:200]
         tx_date = _parse_date_safe(str(item.get("date") or ""))
+        debit_val = abs(_parse_num(item.get("debit") or item.get("withdrawal") or 0))
+        credit_val = abs(_parse_num(item.get("credit") or item.get("deposit") or 0))
+        raw_amt = _parse_num(item.get("amount") or 0)
+        raw_t = str(item.get("type") or "").strip().lower()
+
+        if debit_val > 0:
+            amt = debit_val
+            tx_type = TransactionType.EXPENSE
+        elif credit_val > 0:
+            amt = credit_val
+            tx_type = TransactionType.INCOME
+        elif raw_amt != 0:
+            amt = abs(raw_amt)
+            if raw_amt < 0 or raw_t in ("expense", "debit", "dr", "withdrawal", "outgoing", "paid"):
+                tx_type = TransactionType.EXPENSE
+            elif raw_t in ("income", "credit", "cr", "deposit", "incoming", "received"):
+                tx_type = TransactionType.INCOME
+            else:
+                tx_type = TransactionType.EXPENSE
+        else:
+            continue
+
         tx_rows.append({"date": tx_date, "description": desc, "amount": amt, "type": tx_type})
 
-    # 2) Regex fallback if AI didn't run or returned empty
+    # 2) Regex fallback if AI didn't run, returned empty, or missed outgoing expenses
+    regex_rows = _extract_bank_rows_from_pdf_text(full_text)
     if not tx_rows:
-        for ln in full_text.splitlines():
-            clean = ln.strip()
-            if not clean or any(skip in clean.lower() for skip in ("opening balance", "closing balance", "statement period", "page ")):
-                continue
-            date_m = re.search(r"(\d{1,2}[-/ ]\w{3,9}[-/ ]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{4}-\d{2}-\d{2})", clean)
-            amt_m = re.search(r"(?:₹|inr|rs\.?|\+|-)?\s*([\d,]+\.\d{2}|\d{2,}(?:,\d{3})+)\s*(cr|dr|credited|debited)?", clean, re.IGNORECASE)
-            if not (date_m and amt_m):
-                continue
-            amt = _parse_num(amt_m.group(1))
-            if amt <= 0:
-                continue
-            is_cr = bool(
-                re.search(r"\b(cr|credit|credited|salary|refund|deposit|received)\b", clean, re.IGNORECASE)
-                or clean.lstrip().startswith("+")
-            )
-            tx_type = TransactionType.INCOME if is_cr else TransactionType.EXPENSE
-            tx_rows.append({
-                "date": _parse_date_safe(date_m.group(1)),
-                "description": clean[:200],
-                "amount": amt,
-                "type": tx_type,
-            })
+        tx_rows = regex_rows
+    elif not any(r["type"] == TransactionType.EXPENSE for r in tx_rows):
+        regex_expenses = [r for r in regex_rows if r["type"] == TransactionType.EXPENSE]
+        if regex_expenses:
+            tx_rows.extend(regex_expenses)
 
     if not tx_rows:
         raise ValidationError("Could not detect transactions in this PDF. Try downloading the CSV statement or pasting rows.")
