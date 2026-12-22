@@ -92,7 +92,7 @@ export function SidebarNav({
   )
 
   const sidebarContent = (
-    <aside className="w-[260px] h-full flex flex-col rounded-3xl bg-[#18181B] [.light_&]:bg-[#F5F5F5] border border-white/[0.08] [.light_&]:border-white p-2.5 shadow-xl [.light_&]:shadow-[0_4px_24px_rgba(0,0,0,0.06)] select-none">
+    <aside className="w-[260px] h-full flex flex-col rounded-3xl bg-[#18181B]/70 [.light_&]:bg-[#F5F5F5]/75 backdrop-blur-xl border border-white/[0.1] [.light_&]:border-white/80 p-2.5 shadow-xl [.light_&]:shadow-[0_4px_24px_rgba(0,0,0,0.06)] select-none">
       {/* Top 3-Tab Segmented Switcher (BoardUI signature) */}
       <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-black/30 [.light_&]:bg-neutral-200/70">
         {topTabs.map((t) => {
