@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { BrandLogo } from '@components/common/BrandLogo'
 import { LegalFooter } from '@components/common/LegalFooter'
 import { EcosystemLogo } from '@components/common/BrandEcosystemLogos'
@@ -79,11 +79,9 @@ const CHROMATIC_MODULES = [
 
 export function Landing() {
   const [activeTab, setActiveTab] = useState<PreviewTab>('dashboard')
-  const [aiQuery, setAiQuery] = useState('')
   const [heroVideoReady, setHeroVideoReady] = useState(false)
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
   const starCanvasRef = useRef<HTMLCanvasElement | null>(null)
-  const navigate = useNavigate()
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -131,11 +129,6 @@ export function Landing() {
     window.addEventListener('resize', drawStars)
     return () => window.removeEventListener('resize', drawStars)
   }, [])
-
-  const handlePromptSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    navigate('/register')
-  }
 
   return (
     <div className="relative min-h-screen bg-[#0f1011] text-white selection:bg-[#847dff]/30 selection:text-white">
@@ -247,32 +240,8 @@ export function Landing() {
               Consolidate Salary &amp; Savings accounts, Indian Demat brokers like Angel One, Dhan &amp; Upstox, and Crypto wallets in one nocturnal financial gallery.
             </p>
 
-            {/* Inline AI Prompt Input + Royal Violet Primary CTA */}
-            <div className="max-w-xl mx-auto pt-2 space-y-4">
-              <form
-                onSubmit={handlePromptSubmit}
-                className="flex items-center gap-2 bg-black/80 border border-[#9312ff]/35 rounded-[8px] py-2 pl-[22px] pr-2 backdrop-blur-md focus-within:border-[#a020ff] transition-colors"
-              >
-                <input
-                  type="text"
-                  value={aiQuery}
-                  onChange={(e) => setAiQuery(e.target.value)}
-                  placeholder="Where am I overspending this month?"
-                  aria-label="Ask WealthGuard AI"
-                  className="flex-1 bg-transparent text-sm sm:text-base text-[#f7f7f8] placeholder-[#8b8988] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  aria-label="Try AI Analyst"
-                  className="w-9 h-9 rounded-full text-white flex items-center justify-center transition-all shrink-0 hover:shadow-[0_0_20px_rgba(147,18,255,0.65)]"
-                  style={{
-                    background: 'linear-gradient(135deg, #a020ff 0%, #7a1cf8 100%)',
-                  }}
-                >
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
-
+            {/* Royal Violet Primary CTA */}
+            <div className="max-w-xl mx-auto pt-2">
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <Link
                   to="/register"
