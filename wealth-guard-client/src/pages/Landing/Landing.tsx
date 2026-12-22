@@ -546,8 +546,20 @@ export function Landing() {
         </section>
 
         {/* Section 3: 6 Full-Bleed Chromatic Feature Category Cards */}
-        <section id="modules" className="bg-[#0f1011] py-20 sm:py-28">
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <section id="modules" className="relative overflow-hidden bg-[#0a0b0e] py-20 sm:py-28">
+          <img
+            src="/images/modules-bg.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-55 pointer-events-none select-none"
+            style={{
+              maskImage:
+                'radial-gradient(ellipse 90% 85% at 50% 50%, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 100%)',
+              WebkitMaskImage:
+                'radial-gradient(ellipse 90% 85% at 50% 50%, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 100%)',
+            }}
+          />
+          <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             <ScrollReveal>
               <div className="text-center max-w-2xl mx-auto space-y-3">
                 <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#9f9fa0]">
@@ -600,8 +612,22 @@ export function Landing() {
         <section id="ecosystem" className="bg-[#090a0b] py-20 sm:py-28">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollReveal>
-              <div className="rounded-[30px] bg-[#cacaca] text-black p-8 sm:p-12 space-y-10">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+              <div className="relative overflow-hidden rounded-[30px] bg-[#cacaca] text-black p-8 sm:p-12 space-y-10">
+                <img
+                  src="/images/ecosystem-bg.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover object-center opacity-60 pointer-events-none select-none"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'linear-gradient(135deg, rgba(220,220,222,0.72) 0%, rgba(202,202,204,0.45) 100%)',
+                  }}
+                />
+                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
                   <div className="lg:col-span-7 space-y-3">
                     <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-black/70">
                       CONNECTED ECOSYSTEM
@@ -615,7 +641,7 @@ export function Landing() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                <div className="relative z-10 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
                   {[
                     { id: 'angelone', name: 'Angel One' },
                     { id: 'zerodha', name: 'Zerodha' },
