@@ -31,6 +31,8 @@ const CHROMATIC_MODULES = [
     title: 'Portfolio & Broker Sync',
     desc: 'Pull live Demat holdings from Angel One SmartAPI, Dhan, or Upstox — or import CSVs from Zerodha and Groww.',
     bg: '#847dff',
+    image: '/images/lens-portfolio.jpg',
+    scrim: 'linear-gradient(135deg, rgba(16, 13, 40, 0.86) 0%, rgba(26, 22, 64, 0.56) 55%, rgba(132, 125, 255, 0.25) 100%)',
     text: 'text-white',
     sub: 'text-white/90',
     icon: LineChart,
@@ -39,6 +41,8 @@ const CHROMATIC_MODULES = [
     title: 'Cashflow Telemetry',
     desc: 'Track monthly inflows, category allocations, and savings velocity with crisp Cyan Signal trendlines.',
     bg: '#00b3dd',
+    image: '/images/lens-cashflow.jpg',
+    scrim: 'linear-gradient(135deg, rgba(4, 24, 34, 0.86) 0%, rgba(6, 44, 62, 0.58) 55%, rgba(0, 179, 221, 0.24) 100%)',
     text: 'text-white',
     sub: 'text-white/90',
     icon: TrendingUp,
@@ -47,6 +51,8 @@ const CHROMATIC_MODULES = [
     title: 'Salary, UPI & PDFs',
     desc: 'Upload bank statement PDFs (Slice, HDFC, SBI, ICICI) or CSVs to auto-categorize salary and expenses.',
     bg: '#dd90d8',
+    image: '/images/lens-pdf.jpg',
+    scrim: 'linear-gradient(135deg, rgba(250, 238, 249, 0.90) 0%, rgba(242, 214, 240, 0.72) 55%, rgba(221, 144, 216, 0.30) 100%)',
     text: 'text-black',
     sub: 'text-black/80',
     icon: FileSpreadsheet,
@@ -55,6 +61,8 @@ const CHROMATIC_MODULES = [
     title: 'AI Financial Analyst',
     desc: 'Ask natural questions about your holdings or upload a broker screenshot to extract stocks automatically.',
     bg: '#90b8f0',
+    image: '/images/lens-ai.jpg',
+    scrim: 'linear-gradient(135deg, rgba(235, 243, 255, 0.90) 0%, rgba(210, 228, 252, 0.72) 55%, rgba(144, 184, 240, 0.30) 100%)',
     text: 'text-black',
     sub: 'text-black/80',
     icon: Bot,
@@ -63,6 +71,8 @@ const CHROMATIC_MODULES = [
     title: 'Crypto On-Chain Vault',
     desc: 'Connect Bitcoin, Ethereum, Polygon, and Solana public addresses for live on-chain balance and INR sync.',
     bg: '#4b49aa',
+    image: '/images/lens-crypto.jpg',
+    scrim: 'linear-gradient(135deg, rgba(12, 12, 32, 0.88) 0%, rgba(24, 23, 68, 0.60) 55%, rgba(75, 73, 170, 0.28) 100%)',
     text: 'text-white',
     sub: 'text-white/85',
     icon: Coins,
@@ -71,6 +81,8 @@ const CHROMATIC_MODULES = [
     title: 'SIPs, Goals & Net Worth',
     desc: 'Unify real estate, mutual funds, FDs, and liabilities in one consolidated balance sheet.',
     bg: '#d1c9ff',
+    image: '/images/lens-networth.jpg',
+    scrim: 'linear-gradient(135deg, rgba(245, 242, 255, 0.90) 0%, rgba(226, 219, 255, 0.72) 55%, rgba(209, 201, 255, 0.30) 100%)',
     text: 'text-black',
     sub: 'text-black/80',
     icon: PieChart,
@@ -554,10 +566,21 @@ export function Landing() {
                   <ScrollReveal key={mod.title} delayMs={idx * 70}>
                     <div
                       style={{ backgroundColor: mod.bg }}
-                      className={`rounded-[30px] p-8 min-h-[280px] flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1 ${mod.text}`}
+                      className={`group relative overflow-hidden rounded-[30px] p-8 min-h-[280px] flex flex-col justify-between border border-white/[0.08] transition-transform duration-200 hover:-translate-y-1 ${mod.text}`}
                     >
-                      <Icon className="w-7 h-7 stroke-[1.6]" />
-                      <div className="space-y-2.5 pt-8">
+                      <img
+                        src={mod.image}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105 pointer-events-none select-none"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 pointer-events-none"
+                        style={{ background: mod.scrim }}
+                      />
+                      <Icon className="relative z-10 w-7 h-7 stroke-[1.6]" />
+                      <div className="relative z-10 space-y-2.5 pt-8">
                         <h3 className="font-display-serif font-light text-[34px] leading-[0.95]">
                           {mod.title}
                         </h3>
