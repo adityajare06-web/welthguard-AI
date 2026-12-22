@@ -238,5 +238,4 @@ class FinancialKnowledgeBase(Base, BaseModelMixin):
     # Indexes
     __table_args__ = (
         Index("ix_knowledge_category_active", "category", "is_active"),
-        Index("ix_knowledge_tags", "tags"),
     )
