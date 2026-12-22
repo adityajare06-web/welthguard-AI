@@ -6,6 +6,12 @@ import { LegalFooter } from '@components/common/LegalFooter'
 import { TiltCard } from '@components/common/TiltCard'
 import { EcosystemLogo } from '@components/common/BrandEcosystemLogos'
 import {
+  ScrollProgressLine,
+  ScrollFanArcStage,
+  ScrollPerspectiveReveal,
+  ScrollReveal,
+} from '@components/common/ScrollChoreography'
+import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
@@ -29,6 +35,7 @@ export function Landing() {
 
   return (
     <div className="relative min-h-screen text-zinc-100 selection:bg-white/20 selection:text-white">
+      <ScrollProgressLine />
       <AmbientBackground variant="landing" />
 
       {/* Top Navigation */}
@@ -55,7 +62,7 @@ export function Landing() {
 
       <main id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Hero */}
-        <section className="max-w-3xl mx-auto text-center pt-14 pb-16 sm:pt-20 sm:pb-24 space-y-6">
+        <section className="max-w-3xl mx-auto text-center pt-12 pb-6 sm:pt-16 sm:pb-8 space-y-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.05] border border-white/[0.1] text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             WealthGuard AI · Private Wealth OS
@@ -81,8 +88,12 @@ export function Landing() {
           </div>
         </section>
 
+        {/* Oeuvre-Inspired 3D Fanned Card Arc (folds & cascades on scroll) */}
+        <ScrollFanArcStage onSelectTab={setActiveTab} />
+
         {/* Interactive Multi-Screen Product Showcase */}
-        <section aria-label="Interactive Application Preview" className="scene-3d pb-20 sm:pb-28">
+        <section id="showcase-preview" aria-label="Interactive Application Preview" className="pb-20 sm:pb-28">
+          <ScrollPerspectiveReveal>
           <div className="rounded-2xl bg-[#0C0C0F]/95 border border-white/[0.12] shadow-2xl overflow-hidden">
             {/* Browser Chrome + Screen Switcher Tabs */}
             <div className="px-4 py-3 border-b border-white/[0.08] bg-[#09090C] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -297,9 +308,11 @@ export function Landing() {
               )}
             </div>
           </div>
+          </ScrollPerspectiveReveal>
         </section>
 
         {/* Editorial Intro Split */}
+        <ScrollReveal>
         <section id="intro" className="py-16 md:py-24 border-t border-white/[0.08] grid md:grid-cols-2 gap-8 items-start">
           <h2 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08] bg-gradient-to-b from-white to-zinc-500 bg-clip-text text-transparent">
             Who said wealth tracking has to be spreadsheets?
@@ -311,9 +324,11 @@ export function Landing() {
             </span>
           </p>
         </section>
+        </ScrollReveal>
 
         {/* Feature Bento Grid */}
         <section id="features" className="py-16 md:py-24 space-y-10">
+          <ScrollReveal>
           <div className="max-w-xl space-y-3">
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08] bg-gradient-to-b from-white to-zinc-500 bg-clip-text text-transparent">
               Everything you need. Nothing you don&apos;t.
@@ -322,7 +337,9 @@ export function Landing() {
               Built as a <span className="text-zinc-200 font-medium">flexible financial toolkit</span> for Indian &amp; global investors.
             </p>
           </div>
+          </ScrollReveal>
 
+          <ScrollReveal delayMs={100}>
           <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 gap-5 scene-3d">
             {/* Card 1: Analytics Vignette */}
             <TiltCard className="md:col-span-2 lg:col-span-4 p-6 flex flex-col justify-between min-h-[340px]">
@@ -495,9 +512,11 @@ export function Landing() {
               </div>
             </TiltCard>
           </div>
+          </ScrollReveal>
         </section>
 
         {/* AI Analyst Showcase */}
+        <ScrollReveal delayMs={80}>
         <section id="ai-analyst" className="py-16 md:py-24 space-y-10 border-t border-white/[0.08]">
           <div className="max-w-xl space-y-3">
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08] bg-gradient-to-b from-white to-zinc-500 bg-clip-text text-transparent">
@@ -557,8 +576,10 @@ export function Landing() {
             </div>
           </div>
         </section>
+        </ScrollReveal>
 
         {/* Final Conversion CTA */}
+        <ScrollReveal delayMs={80}>
         <section className="py-20 md:py-28 border-t border-white/[0.08] text-center">
           <div className="max-w-xl mx-auto space-y-6">
             <div className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400">
@@ -581,6 +602,7 @@ export function Landing() {
             </div>
           </div>
         </section>
+        </ScrollReveal>
       </main>
 
       <LegalFooter />
