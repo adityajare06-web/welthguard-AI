@@ -147,12 +147,12 @@ export function Landing() {
               'linear-gradient(180deg, #0f1011 0%, rgb(19,29,39) 24%, rgba(26,71,136,0.42) 62%, #0f1011 100%)',
           }}
         >
-          {/* Hero Finance Coin & Growth Background Image */}
+          {/* Custom Generated Origin Sky-to-Obsidian Horizon Artwork */}
           <img
-            src="/images/overall-bg.jpg"
+            src="/images/hero-gallery-bg.jpg"
             alt=""
             aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-35 pointer-events-none select-none"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-50 pointer-events-none select-none"
             style={{
               maskImage:
                 'radial-gradient(ellipse 90% 80% at 50% 45%, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 100%)',
@@ -224,12 +224,12 @@ export function Landing() {
 
         {/* Section 2: Graphite Product Mockup Module (Dark Chrome Frame) */}
         <section id="showcase-preview" className="relative overflow-hidden bg-[#090a0b] py-20 sm:py-28">
-          {/* Risk & Candlestick Telemetry Background */}
+          {/* Custom Generated Obsidian & Smoked-Glass Monoliths Artwork */}
           <img
-            src="/images/app-bg.jpg"
+            src="/images/wealth-vault-art.jpg"
             alt=""
             aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.18] pointer-events-none select-none"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-30 pointer-events-none select-none"
             style={{
               maskImage:
                 'radial-gradient(ellipse 85% 75% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0) 100%)',
@@ -517,12 +517,12 @@ export function Landing() {
 
         {/* Section 5: Closing Editorial CTA */}
         <section className="relative overflow-hidden bg-[#0f1011] py-24 sm:py-32 border-t border-white/[0.08] text-center">
-          {/* Financial Report & Security Background */}
+          {/* Custom Generated Midnight Gallery Monoliths Backdrop */}
           <img
-            src="/images/landing-bg.jpg"
+            src="/images/wealth-vault-art.jpg"
             alt=""
             aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-25 pointer-events-none select-none"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-35 pointer-events-none select-none"
             style={{
               maskImage:
                 'radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0) 100%)',
