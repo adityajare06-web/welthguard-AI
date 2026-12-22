@@ -32,6 +32,25 @@ export function MainLayout() {
 
   return (
     <div className="boardui-shell relative flex min-h-screen font-sans elastic-scroll">
+      {/* Ambient Main UI Background Artwork */}
+      <div className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
+        <img
+          src={resolvedTheme === 'dark' ? '/images/modules-bg.jpg' : '/images/ecosystem-bg.jpg'}
+          alt=""
+          className={`w-full h-full object-cover object-center transition-opacity duration-300 ${
+            resolvedTheme === 'dark' ? 'opacity-45' : 'opacity-25'
+          }`}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              resolvedTheme === 'dark'
+                ? 'radial-gradient(ellipse 85% 75% at 55% 20%, rgba(18,18,20,0.45) 0%, rgba(12,12,14,0.88) 100%)'
+                : 'radial-gradient(ellipse 85% 75% at 55% 20%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.90) 100%)',
+          }}
+        />
+      </div>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-blue-600 focus:text-white focus:text-xs focus:font-semibold"
@@ -47,7 +66,7 @@ export function MainLayout() {
         mobileOpen={mobileMenuOpen}
         onMobileClose={() => setMobileMenuOpen(false)}
       />
-      <div className="flex-1 flex flex-col lg:pl-[284px] min-w-0">
+      <div className="relative z-10 flex-1 flex flex-col lg:pl-[284px] min-w-0">
         <div className="w-full max-w-[1300px] mx-auto px-3 sm:px-6 pt-3 sm:pt-5 flex-1 flex flex-col">
           <TopBar
             user={user}
