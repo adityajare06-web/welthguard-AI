@@ -15,6 +15,7 @@ import {
   Plus,
 } from 'lucide-react'
 import { getUserAvatar, onAvatarChange } from '@utils/avatar'
+import { BrandLogo } from '@components/common/BrandLogo'
 
 interface TopBarProps {
   user: any
@@ -84,12 +85,10 @@ export function TopBar({
     <header className="w-full space-y-2.5 pb-3 border-b border-white/[0.06] [.light_&]:border-neutral-200">
       {/* BoardUI Breadcrumb Trail */}
       <div className="flex items-center gap-1.5 text-xs text-zinc-400 [.light_&]:text-neutral-500 px-0.5">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-4 h-4 rounded bg-blue-600 text-white text-[9px] font-bold inline-flex items-center justify-center">
-            W
-          </span>
+        <Link to="/dashboard" className="inline-flex items-center gap-1.5 hover:text-white [.light_&]:hover:text-neutral-950 transition-colors">
+          <BrandLogo size="xs" showWordmark={false} />
           <span>WealthGuard</span>
-        </span>
+        </Link>
         <ChevronRight className="w-3.5 h-3.5 opacity-60" />
         <span className="inline-flex items-center gap-1.5 truncate max-w-[140px]">
           <span className="w-4 h-4 rounded-full bg-white/10 [.light_&]:bg-neutral-200 text-[9px] font-semibold inline-flex items-center justify-center">

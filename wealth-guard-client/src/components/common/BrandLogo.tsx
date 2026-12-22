@@ -1,5 +1,5 @@
 interface BrandLogoProps {
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg'
   showWordmark?: boolean
   badge?: string
 }
@@ -10,15 +10,16 @@ export function BrandLogo({
   badge,
 }: BrandLogoProps) {
   const iconSizes = {
-    sm: 'w-7 h-7',
-    md: 'w-9 h-9',
-    lg: 'w-11 h-11',
+    xs: 'w-5 h-5 rounded-md',
+    sm: 'w-7 h-7 rounded-xl',
+    md: 'w-9 h-9 rounded-xl',
+    lg: 'w-11 h-11 rounded-xl',
   }
 
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       <div
-        className={`${iconSizes[size]} rounded-xl bg-[#11141B] border border-white/[0.12] flex items-center justify-center shrink-0 shadow-sm`}
+        className={`${iconSizes[size]} bg-[#11141B] border border-white/[0.12] flex items-center justify-center shrink-0 shadow-sm`}
       >
         <svg className="w-[72%] h-[72%]" viewBox="0 0 64 64" fill="none">
           <path
