@@ -1,5 +1,14 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Bot, Coins, Landmark, LineChart, TrendingUp } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Bot,
+  Coins,
+  Landmark,
+  LineChart,
+  PieChart,
+  ShieldCheck,
+  TrendingUp,
+} from 'lucide-react'
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined') return false
@@ -32,7 +41,7 @@ export function ScrollProgressLine() {
   return (
     <div aria-hidden="true" className="fixed top-0 left-0 right-0 h-[2px] z-50 pointer-events-none bg-transparent">
       <div
-        className="h-full bg-gradient-to-r from-zinc-400 via-white to-emerald-400 transition-[width] duration-75"
+        className="h-full bg-gradient-to-r from-zinc-400 via-[#F5F2EB] to-emerald-400 transition-[width] duration-75"
         style={{ width: `${pct}%` }}
       />
     </div>
@@ -102,7 +111,6 @@ export function ScrollPerspectiveReveal({
       if (!el) return
       const rect = el.getBoundingClientRect()
       const vh = window.innerHeight
-      // 0 when top enters bottom of viewport, 1 when top reaches 35% of viewport
       const raw = (vh - rect.top) / (vh * 0.65)
       setProgress(Math.min(1, Math.max(0, raw)))
     }
@@ -118,9 +126,9 @@ export function ScrollPerspectiveReveal({
     }
   }, [])
 
-  const rotateX = (1 - progress) * 13
-  const scale = 0.93 + progress * 0.07
-  const translateY = (1 - progress) * 28
+  const rotateX = (1 - progress) * 14
+  const scale = 0.92 + progress * 0.08
+  const translateY = (1 - progress) * 32
 
   return (
     <div ref={ref} className={`scene-3d ${className}`}>
@@ -141,12 +149,14 @@ const ARC_CARDS = [
   {
     id: '01',
     tab: 'accounts' as const,
-    title: 'Salary & Savings',
+    title: 'Salary & UPI',
     metric: '₹2,45,000',
     tag: 'Auto-CSV + PDF',
     delta: '+₹85k / mo',
     icon: Landmark,
+    tint: 'from-sky-500/20 to-zinc-900/90',
     accent: 'text-sky-400',
+    pill: null,
   },
   {
     id: '02',
@@ -156,37 +166,69 @@ const ARC_CARDS = [
     tag: 'Live Demat Sync',
     delta: '+14.8% YTD',
     icon: LineChart,
+    tint: 'from-emerald-500/20 to-zinc-900/90',
     accent: 'text-emerald-400',
+    pill: { text: '@angelone', cls: 'bg-emerald-400 text-black -rotate-6 -top-3 right-3' },
   },
   {
     id: '03',
+    tab: 'portfolio' as const,
+    title: 'SIP & Mutual Funds',
+    metric: '₹4,12,000',
+    tag: 'AMFI + CAS Sync',
+    delta: '+16.2% XIRR',
+    icon: PieChart,
+    tint: 'from-amber-500/20 to-zinc-900/90',
+    accent: 'text-amber-300',
+    pill: null,
+  },
+  {
+    id: '04',
     tab: 'dashboard' as const,
     title: 'Consolidated Vault',
     metric: '₹18,45,800',
     tag: 'Real-Time Net Worth',
-    delta: '69.3% Savings',
+    delta: '69.3% Saved',
     icon: TrendingUp,
-    accent: 'text-white',
+    tint: 'from-[#F5F2EB]/15 to-zinc-900/95',
+    accent: 'text-[#F5F2EB]',
+    pill: null,
   },
   {
-    id: '04',
+    id: '05',
     tab: 'accounts' as const,
     title: 'Crypto On-Chain',
     metric: '₹3,16,500',
     tag: 'BTC · ETH · SOL',
     delta: 'Live RPC',
     icon: Coins,
-    accent: 'text-amber-400',
+    tint: 'from-violet-500/20 to-zinc-900/90',
+    accent: 'text-violet-300',
+    pill: { text: '@onchain', cls: 'bg-indigo-300 text-black rotate-6 -top-3 left-3' },
   },
   {
-    id: '05',
+    id: '06',
+    tab: 'portfolio' as const,
+    title: 'Risk Shield',
+    metric: '94 / 100',
+    tag: 'AES-256 + 2FA',
+    delta: 'Protected',
+    icon: ShieldCheck,
+    tint: 'from-teal-500/20 to-zinc-900/90',
+    accent: 'text-teal-300',
+    pill: null,
+  },
+  {
+    id: '07',
     tab: 'ai' as const,
     title: 'AI Wealth Copilot',
     metric: 'Vision + Chat',
     tag: 'Screenshot Import',
-    delta: 'Instant Audit',
+    delta: 'Instant',
     icon: Bot,
-    accent: 'text-emerald-300',
+    tint: 'from-rose-500/15 to-zinc-900/90',
+    accent: 'text-rose-300',
+    pill: { text: '@ai.copilot', cls: 'bg-amber-300 text-black rotate-3 -bottom-3 right-3' },
   },
 ]
 
@@ -206,9 +248,8 @@ export function ScrollFanArcStage({
       const el = stageRef.current
       if (!el) return
       const rect = el.getBoundingClientRect()
-      // As the stage scrolls past the top of viewport, progress goes 0 -> 1
-      const total = Math.max(1, el.offsetHeight - window.innerHeight * 0.55)
-      const scrolled = Math.max(0, 120 - rect.top)
+      const total = Math.max(1, el.offsetHeight - window.innerHeight * 0.5)
+      const scrolled = Math.max(0, 110 - rect.top)
       setFold(Math.min(1, Math.max(0, scrolled / total)))
     }
     const onScroll = () => {
@@ -224,21 +265,22 @@ export function ScrollFanArcStage({
   }, [])
 
   return (
-    <div ref={stageRef} className="relative h-[460px] sm:h-[520px] -mt-4 mb-6">
-      <div className="sticky top-24 h-[330px] sm:h-[360px] flex items-center justify-center scene-3d overflow-visible">
-        <div className="relative w-full max-w-4xl h-full flex items-center justify-center preserve-3d">
+    <div ref={stageRef} className="relative h-[470px] sm:h-[540px] -mt-2 mb-4">
+      <div className="sticky top-20 h-[340px] sm:h-[380px] flex items-center justify-center scene-3d overflow-visible">
+        <div className="relative w-full max-w-5xl h-full flex items-center justify-center preserve-3d">
           {ARC_CARDS.map((card, i) => {
-            const offset = i - 2 // -2, -1, 0, 1, 2
-            const spread = 1 - fold * 0.78 // fans wide at top, folds together on scroll
-            const tx = offset * (typeof window !== 'undefined' && window.innerWidth < 640 ? 48 : 132) * spread
-            const arcDrop = Math.abs(offset) * Math.abs(offset) * 14 * (1 - fold * 0.6)
-            const cascadeY = fold * (offset + 2) * 10
-            const rz = offset * 8.5 * (1 - fold * 0.88)
-            const ry = -offset * 9 * (1 - fold * 0.7)
-            const tz = (2 - Math.abs(offset)) * 28 - fold * Math.abs(offset) * 24
+            const offset = i - 3 // -3, -2, -1, 0, 1, 2, 3
+            const spread = 1 - fold * 0.82
+            const stepX = typeof window !== 'undefined' && window.innerWidth < 640 ? 32 : 108
+            const tx = offset * stepX * spread
+            const arcDrop = offset * offset * 8.5 * (1 - fold * 0.65)
+            const cascadeY = fold * (offset + 3) * 8
+            const rz = offset * 6.5 * (1 - fold * 0.9)
+            const ry = -offset * 7.5 * (1 - fold * 0.72)
+            const tz = (3 - Math.abs(offset)) * 22 - fold * Math.abs(offset) * 20
             const isHovered = hoveredIdx === i
-            const scale = isHovered ? 1.07 : 1 - Math.abs(offset) * 0.045 * (0.6 + fold * 0.4)
-            const zIndex = isHovered ? 30 : 20 - Math.abs(offset)
+            const scale = isHovered ? 1.08 : 1 - Math.abs(offset) * 0.038 * (0.65 + fold * 0.35)
+            const zIndex = isHovered ? 40 : 25 - Math.abs(offset)
 
             const Icon = card.icon
 
@@ -254,28 +296,38 @@ export function ScrollFanArcStage({
                 }}
                 style={{
                   zIndex,
-                  transform: `translate3d(${tx.toFixed(1)}px, ${(arcDrop + cascadeY - (isHovered ? 18 : 0)).toFixed(1)}px, ${tz.toFixed(1)}px) rotateZ(${rz.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+                  transform: `translate3d(${tx.toFixed(1)}px, ${(arcDrop + cascadeY - (isHovered ? 22 : 0)).toFixed(1)}px, ${tz.toFixed(1)}px) rotateZ(${rz.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
                   boxShadow:
-                    'inset 0 1px 0 rgba(255,255,255,0.16), 0 28px 60px -18px rgba(0,0,0,0.92)',
+                    'inset 0 1px 0 rgba(255,255,255,0.18), 0 30px 64px -18px rgba(0,0,0,0.95)',
                 }}
-                className="absolute w-[180px] sm:w-[228px] h-[240px] sm:h-[272px] rounded-2xl bg-[#0C0C0F]/95 backdrop-blur-xl border border-white/[0.14] hover:border-white/[0.3] p-4 sm:p-5 flex flex-col justify-between text-left transition-transform duration-200 ease-out will-change-transform cursor-pointer"
+                className={`absolute w-[156px] sm:w-[204px] h-[220px] sm:h-[264px] rounded-2xl bg-gradient-to-b ${card.tint} backdrop-blur-xl border border-white/[0.15] hover:border-white/[0.35] p-4 sm:p-5 flex flex-col justify-between text-left transition-transform duration-200 ease-out will-change-transform cursor-pointer`}
               >
+                {card.pill && (
+                  <span
+                    className={`absolute px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold shadow-lg ${card.pill.cls}`}
+                  >
+                    {card.pill.text}
+                  </span>
+                )}
+
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-mono text-zinc-400">{card.id}</span>
-                  <div className="w-8 h-8 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-white/[0.08] border border-white/[0.12] flex items-center justify-center">
                     <Icon className={`w-4 h-4 ${card.accent}`} />
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <p className="text-[11px] font-mono text-zinc-400">{card.tag}</p>
-                  <p className="text-lg sm:text-xl font-mono font-semibold text-white tracking-tight tabular-nums">
+                <div className="space-y-1">
+                  <p className="text-[10px] sm:text-[11px] font-mono text-zinc-300/80">{card.tag}</p>
+                  <p className="text-base sm:text-xl font-mono font-semibold text-[#F5F2EB] tracking-tight tabular-nums">
                     {card.metric}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-zinc-200 truncate">{card.title}</span>
+                <div className="pt-2.5 border-t border-white/[0.1] flex items-center justify-between gap-1.5">
+                  <span className="text-[11px] sm:text-xs font-medium text-zinc-100 truncate">
+                    {card.title}
+                  </span>
                   <span className="inline-flex items-center gap-0.5 text-[10px] font-mono text-emerald-400 shrink-0">
                     <ArrowUpRight className="w-3 h-3" />
                     {card.delta}

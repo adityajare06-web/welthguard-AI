@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandLogo } from '@components/common/BrandLogo'
 import { AmbientBackground } from '@components/common/AmbientBackground'
+import { SatinShaderCanvas } from '@components/common/SatinShaderCanvas'
 import { LegalFooter } from '@components/common/LegalFooter'
 import { TiltCard } from '@components/common/TiltCard'
 import { EcosystemLogo } from '@components/common/BrandEcosystemLogos'
@@ -36,28 +37,46 @@ export function Landing() {
   return (
     <div className="relative min-h-screen text-zinc-100 selection:bg-white/20 selection:text-white">
       <ScrollProgressLine />
+      <SatinShaderCanvas />
       <AmbientBackground variant="landing" />
 
-      {/* Top Navigation */}
-      <header className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        <Link to="/" aria-label="WealthGuard AI Home">
+      {/* Oeuvre-Style Floating Editorial Navigation */}
+      <header className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <Link
+          to="/"
+          aria-label="WealthGuard AI Home"
+          className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.1] backdrop-blur-md hover:border-white/[0.2] transition-colors"
+        >
           <BrandLogo size="sm" badge="Private" />
         </Link>
 
-        <nav aria-label="Landing navigation" className="flex items-center gap-4 sm:gap-6 text-sm font-medium">
-          <a href="#features" className="hidden sm:inline text-zinc-300 hover:text-white transition-colors">
+        <nav aria-label="Primary sections" className="hidden md:flex items-center gap-6 text-xs font-medium text-zinc-400">
+          <a href="#showcase-preview" className="inline-flex items-center gap-1.5 text-zinc-200 hover:text-white transition-colors">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <span>Live Preview</span>
+          </a>
+          <a href="#features" className="hover:text-white transition-colors">
             Features
           </a>
-          <a href="#ai-analyst" className="hidden sm:inline text-zinc-300 hover:text-white transition-colors">
+          <a href="#ai-analyst" className="hover:text-white transition-colors">
             AI Analyst
           </a>
-          <Link to="/login" className="text-zinc-300 hover:text-white transition-colors">
-            Sign in
-          </Link>
-          <Link to="/register" className="btn-primary text-xs py-2 px-4">
-            Get Started
+          <Link to="/privacy" className="hover:text-white transition-colors">
+            Privacy
           </Link>
         </nav>
+
+        <div className="flex items-center gap-3 text-sm font-medium">
+          <Link to="/login" className="text-xs sm:text-sm text-zinc-300 hover:text-white transition-colors">
+            Sign in
+          </Link>
+          <Link
+            to="/register"
+            className="inline-flex items-center justify-center rounded-full bg-[#F5F2EB] text-zinc-950 hover:bg-white text-xs font-semibold py-2 px-4 shadow-lg transition-all active:scale-[0.98]"
+          >
+            Get Started
+          </Link>
+        </div>
       </header>
 
       <main id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
