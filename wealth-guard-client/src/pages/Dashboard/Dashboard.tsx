@@ -14,7 +14,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   RefreshCw,
-  Plus,
   MessageSquare,
   Wallet,
   TrendingUp,
@@ -117,22 +116,16 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      {/* BoardUI Toolbar & Segmented Period Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#00b3dd]">
-            FINANCIAL GALLERY
-          </p>
-          <h1 className="font-display-serif font-light text-4xl sm:text-[44px] leading-[0.95] tracking-tight text-white mt-1.5">
-            <em className="italic">Good</em> to see you, {firstName}.
-          </h1>
-          <p className="text-sm font-light text-[#9f9fa0] mt-1.5">
-            Live cash flow, category allocation, and net worth telemetry.
+          <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
+            Good to see you, {firstName} · Live cash flow &amp; portfolio telemetry
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex rounded-lg bg-[#11141B] border border-white/[0.08] p-0.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl bg-[#1A1A1D] [.light_&]:bg-neutral-100 p-1 text-xs">
             {[
               { id: 'all', label: 'All Time' },
               { id: 'month', label: 'This Month' },
@@ -143,94 +136,104 @@ export function Dashboard() {
                 key={p.id}
                 type="button"
                 onClick={() => setDatePreset(p.id as any)}
-                className={`px-2.5 py-1.5 rounded-md transition-colors ${
+                className={`px-3 py-1 rounded-lg transition-all ${
                   datePreset === p.id
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium'
-                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                    ? 'bg-[#262629] [.light_&]:bg-white text-white [.light_&]:text-neutral-950 font-medium shadow-xs'
+                    : 'text-zinc-400 [.light_&]:text-neutral-500 hover:text-zinc-200 [.light_&]:hover:text-neutral-900'
                 }`}
               >
                 {p.label}
               </button>
             ))}
           </div>
-          <Link to="/chat" className="btn-secondary text-xs py-2 px-3.5">
+          <Link to="/chat" className="btn-secondary text-xs h-8 px-3">
             <MessageSquare className="w-3.5 h-3.5" />
-            <span>Ask AI Analyst</span>
-          </Link>
-          <Link to="/transactions" className="btn-primary text-xs py-2 px-3.5">
-            <Plus className="w-3.5 h-3.5" />
-            <span>Record Transaction</span>
+            <span>Ask AI</span>
           </Link>
         </div>
       </div>
 
-      {/* Top 4 KPI Grid (3D Interactive Spatial Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 scene-3d">
-        <TiltCard className="p-4 flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
-            <ArrowUpRight className="w-5 h-5 text-emerald-400" />
+      {/* BoardUI 4-Card KPI Row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 scene-3d">
+        <TiltCard className="p-4 flex flex-col justify-between gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#262629] [.light_&]:bg-white shadow-xs flex items-center justify-center">
+            <Wallet className="w-4 h-4 text-zinc-100 [.light_&]:text-neutral-800" />
           </div>
-          <div className="min-w-0">
-            <p className="text-xs text-zinc-400">Net Inbound</p>
-            <p className="text-xl font-mono font-semibold text-white tabular-nums">
-              ₹{totalIncome.toLocaleString('en-IN')}
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
+              Total balance
             </p>
-            <p className="text-[11px] text-zinc-500">Recorded inflows</p>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <p className="text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
+                ₹{netWorthVal.toLocaleString('en-IN')}
+              </p>
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-lime-500/15 text-lime-400 [.light_&]:bg-lime-100 [.light_&]:text-lime-700">
+                {netCashFlow >= 0 ? `+${savingsRate}%` : `${savingsRate}%`}
+              </span>
+            </div>
           </div>
         </TiltCard>
 
-        <TiltCard className="p-4 flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center shrink-0">
-            <ArrowDownRight className="w-5 h-5 text-rose-400" />
+        <TiltCard className="p-4 flex flex-col justify-between gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#262629] [.light_&]:bg-white shadow-xs flex items-center justify-center">
+            <ArrowUpRight className="w-4 h-4 text-lime-400 [.light_&]:text-lime-600" />
           </div>
-          <div className="min-w-0">
-            <p className="text-xs text-zinc-400">Net Outbound</p>
-            <p className="text-xl font-mono font-semibold text-white tabular-nums">
-              ₹{totalExpense.toLocaleString('en-IN')}
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
+              Income
             </p>
-            <p className="text-[11px] text-zinc-500">Direct expenses</p>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <p className="text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
+                ₹{totalIncome.toLocaleString('en-IN')}
+              </p>
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-lime-500/15 text-lime-400 [.light_&]:bg-lime-100 [.light_&]:text-lime-700">
+                Inflows
+              </span>
+            </div>
           </div>
         </TiltCard>
 
-        <TiltCard className="p-4 flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
-            <Wallet className="w-5 h-5 text-emerald-400" />
+        <TiltCard className="p-4 flex flex-col justify-between gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#262629] [.light_&]:bg-white shadow-xs flex items-center justify-center">
+            <ArrowDownRight className="w-4 h-4 text-rose-400 [.light_&]:text-rose-600" />
           </div>
-          <div className="min-w-0">
-            <p className="text-xs text-zinc-400">Net Cash Flow</p>
-            <p
-              className={`text-xl font-mono font-semibold tabular-nums ${
-                netCashFlow >= 0 ? 'text-emerald-400' : 'text-rose-400'
-              }`}
-            >
-              {netCashFlow >= 0 ? '+' : '-'}₹{Math.abs(netCashFlow).toLocaleString('en-IN')}
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
+              Expenses
             </p>
-            <p className="text-[11px] text-zinc-500">
-              Net Worth ₹{netWorthVal.toLocaleString('en-IN')}
-            </p>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <p className="text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
+                ₹{totalExpense.toLocaleString('en-IN')}
+              </p>
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-rose-500/15 text-rose-400 [.light_&]:bg-rose-100 [.light_&]:text-rose-700">
+                Outflows
+              </span>
+            </div>
           </div>
         </TiltCard>
 
-        <TiltCard className="p-4 flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+        <TiltCard className="p-4 flex flex-col justify-between gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#262629] [.light_&]:bg-white shadow-xs flex items-center justify-center">
             {portfolioValue > 0 ? (
-              <TrendingUp className="w-5 h-5 text-amber-400" />
+              <TrendingUp className="w-4 h-4 text-blue-400 [.light_&]:text-blue-600" />
             ) : (
-              <Percent className="w-5 h-5 text-amber-400" />
+              <Percent className="w-4 h-4 text-blue-400 [.light_&]:text-blue-600" />
             )}
           </div>
-          <div className="min-w-0">
-            <p className="text-xs text-zinc-400">
-              {portfolioValue > 0 ? 'Portfolio Corpus' : 'Savings Rate'}
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
+              {portfolioValue > 0 ? 'Invested' : 'Savings rate'}
             </p>
-            <p className="text-xl font-mono font-semibold text-white tabular-nums">
-              {portfolioValue > 0
-                ? `₹${portfolioValue.toLocaleString('en-IN')}`
-                : `${savingsRate}%`}
-            </p>
-            <p className="text-[11px] text-zinc-500">
-              {portfolioValue > 0 ? `${savingsRate}% savings rate` : 'Of total inflows'}
-            </p>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <p className="text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
+                {portfolioValue > 0
+                  ? `₹${portfolioValue.toLocaleString('en-IN')}`
+                  : `${savingsRate}%`}
+              </p>
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-lime-500/15 text-lime-400 [.light_&]:bg-lime-100 [.light_&]:text-lime-700">
+                {savingsRate}% saved
+              </span>
+            </div>
           </div>
         </TiltCard>
       </div>

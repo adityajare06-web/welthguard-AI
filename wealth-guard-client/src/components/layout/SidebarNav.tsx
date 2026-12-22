@@ -1,5 +1,5 @@
-import { Link, useLocation } from 'react-router-dom'
-import { BrandLogo } from '@components/common/BrandLogo'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -10,11 +10,13 @@ import {
   MessageSquare,
   Settings as SettingsIcon,
   Landmark,
-  Sun,
-  Moon,
-  LogOut,
+  Search,
+  Home,
+  ChevronsUpDown,
+  LifeBuoy,
   X,
 } from 'lucide-react'
+import { getUserAvatar, onAvatarChange } from '@utils/avatar'
 
 interface SidebarNavProps {
   user: any
@@ -25,55 +27,125 @@ interface SidebarNavProps {
   onMobileClose?: () => void
 }
 
+const ALL_NAV_ITEMS = [
+  { label: 'Overview', icon: LayoutDashboard, href: '/dashboard', group: 'Finance' },
+  { label: 'Accounts Hub', icon: Landmark, href: '/accounts', group: 'Finance' },
+  { label: 'Transactions', icon: ArrowLeftRight, href: '/transactions', group: 'Finance' },
+  { label: 'Portfolio', icon: TrendingUp, href: '/portfolio', group: 'Markets' },
+  { label: 'Net Worth', icon: PieChart, href: '/networth', group: 'Markets' },
+  { label: 'Investments & SIP', icon: Target, href: '/investments', group: 'Markets' },
+  { label: 'AI Analyst', icon: MessageSquare, href: '/chat', group: 'Intelligence' },
+  { label: 'Security Vault', icon: Shield, href: '/security', group: 'System' },
+  { label: 'Settings', icon: SettingsIcon, href: '/settings', group: 'System' },
+]
+
 export function SidebarNav({
   user,
-  resolvedTheme,
-  setTheme,
-  onLogout,
   mobileOpen = false,
   onMobileClose,
 }: SidebarNavProps) {
   const location = useLocation()
+  const navigate = useNavigate()
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(() => getUserAvatar(user?.id))
 
-  const navGroups = [
-    {
-      label: 'Overview',
-      items: [
-        { label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard' },
-        { label: 'Accounts', icon: Landmark, href: '/accounts' },
-        { label: 'Transactions', icon: ArrowLeftRight, href: '/transactions' },
-        { label: 'Net Worth', icon: PieChart, href: '/networth' },
-      ],
-    },
-    {
-      label: 'Wealth & Markets',
-      items: [
-        { label: 'Portfolio', icon: TrendingUp, href: '/portfolio' },
-        { label: 'Investments', icon: Target, href: '/investments' },
-        { label: 'AI Analyst', icon: MessageSquare, href: '/chat' },
-      ],
-    },
-    {
-      label: 'Vault',
-      items: [
-        { label: 'Security', icon: Shield, href: '/security' },
-        { label: 'Settings', icon: SettingsIcon, href: '/settings' },
-      ],
-    },
+  useEffect(() => {
+    setAvatarUrl(getUserAvatar(user?.id))
+    return onAvatarChange(() => setAvatarUrl(getUserAvatar(user?.id)))
+  }, [user?.id])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchOpen((prev) => !prev)
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const initials = (user?.full_name || user?.email || 'U')
+    .split(/\s+/)
+    .map((p: string) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
+  const topTabs = [
+    { id: 'home', label: 'Home', href: '/dashboard', icon: Home },
+    { id: 'chat', label: 'Chat', href: '/chat', icon: MessageSquare },
+    { id: 'accounts', label: 'Accounts', href: '/accounts', icon: Landmark },
   ]
+  const activeTopTab =
+    location.pathname === '/chat'
+      ? 'chat'
+      : location.pathname === '/accounts'
+      ? 'accounts'
+      : 'home'
+
+  const filteredItems = ALL_NAV_ITEMS.filter((i) =>
+    i.label.toLowerCase().includes(query.toLowerCase())
+  )
 
   const sidebarContent = (
-    <aside className="w-64 bg-[#090a0b] text-[#f5f5f7] h-full flex flex-col border-r border-white/[0.08] select-none">
-      {/* Brand Header */}
-      <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.06]">
-        <Link to="/dashboard" onClick={onMobileClose}>
-          <BrandLogo size="sm" badge="OS" />
+    <aside className="w-[260px] h-full flex flex-col rounded-3xl bg-[#18181B] [.light_&]:bg-[#F5F5F5] border border-white/[0.08] [.light_&]:border-white p-2.5 shadow-xl [.light_&]:shadow-[0_4px_24px_rgba(0,0,0,0.06)] select-none">
+      {/* Top 3-Tab Segmented Switcher (BoardUI signature) */}
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-black/30 [.light_&]:bg-neutral-200/70">
+        {topTabs.map((t) => {
+          const Icon = t.icon
+          const active = activeTopTab === t.id
+          return (
+            <Link
+              key={t.id}
+              to={t.href}
+              onClick={onMobileClose}
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-medium transition-all ${
+                active
+                  ? 'bg-[#262629] [.light_&]:bg-white text-white [.light_&]:text-neutral-950 shadow-sm'
+                  : 'text-zinc-400 [.light_&]:text-neutral-500 hover:text-zinc-200 [.light_&]:hover:text-neutral-800'
+              }`}
+              title={t.label}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              {active && <span className="truncate">{t.label}</span>}
+            </Link>
+          )
+        })}
+      </div>
+
+      {/* Account Row */}
+      <div className="flex items-center justify-between px-2 py-2.5 mt-1">
+        <Link
+          to="/settings"
+          onClick={onMobileClose}
+          className="flex items-center gap-2.5 min-w-0 flex-1 hover:opacity-85 transition-opacity"
+        >
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={user?.full_name || 'User'}
+              className="w-7 h-7 rounded-full object-cover border border-white/15 shrink-0"
+            />
+          ) : (
+            <span className="w-7 h-7 rounded-full bg-blue-600 text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
+              {initials}
+            </span>
+          )}
+          <span className="text-sm font-medium text-zinc-100 [.light_&]:text-neutral-950 truncate">
+            {user?.full_name || 'WealthGuard'}
+          </span>
+          <ChevronsUpDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
         </Link>
+
         {onMobileClose && (
           <button
             type="button"
             onClick={onMobileClose}
-            className="lg:hidden p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+            className="lg:hidden p-1.5 rounded-lg text-zinc-400 hover:text-white"
             aria-label="Close navigation"
           >
             <X className="w-4 h-4" />
@@ -81,103 +153,173 @@ export function SidebarNav({
         )}
       </div>
 
-      {/* Navigation Links */}
-      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
-        {navGroups.map((group) => (
-          <div key={group.label}>
-            <p className="px-3 text-[11px] font-medium text-zinc-500 uppercase tracking-wider mb-1.5">
-              {group.label}
-            </p>
-            <nav className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon
-                const isActive = location.pathname === item.href
-                return (
-                  <Link
-                    key={item.href}
-                    to={item.href}
-                    onClick={onMobileClose}
-                    className={`
-                      flex items-center rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-150 relative
-                      ${isActive
-                        ? 'bg-white/[0.07] text-white'
-                        : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200'}
-                    `}
-                  >
-                    {isActive && (
-                      <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-emerald-400 rounded-r" />
-                    )}
-                    <Icon
-                      className={`mr-2.5 h-4 w-4 flex-shrink-0 ${
-                        isActive ? 'text-emerald-400' : 'text-zinc-500'
-                      }`}
-                    />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                )
-              })}
-            </nav>
-          </div>
-        ))}
-      </div>
+      {/* Quick Search Pill (⌘K) */}
+      <button
+        type="button"
+        onClick={() => setSearchOpen(true)}
+        className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#222226] [.light_&]:bg-white border border-white/[0.06] [.light_&]:border-neutral-200 text-xs text-zinc-400 [.light_&]:text-neutral-500 hover:text-zinc-200 [.light_&]:hover:text-neutral-900 transition-colors mb-3"
+      >
+        <span className="flex items-center gap-2">
+          <Search className="w-3.5 h-3.5" />
+          <span>Quick Search</span>
+        </span>
+        <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] [.light_&]:bg-neutral-100 text-[10px] font-mono">
+          ⌘K
+        </kbd>
+      </button>
 
-      {/* Footer User & Actions */}
-      <div className="p-3 border-t border-white/[0.06] space-y-2">
-        <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-[#11141B] border border-white/[0.06]">
-          <div className="w-7 h-7 rounded-md bg-zinc-800 border border-white/[0.08] flex items-center justify-center text-zinc-200 font-medium text-xs shrink-0">
-            {user?.full_name?.charAt(0)?.toUpperCase() || 'U'}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-zinc-100 truncate">
-              {user?.full_name || 'Private Client'}
-            </p>
-            <p className="text-[11px] text-zinc-500 truncate font-mono">
-              {user?.email || 'vault@wealthguard.ai'}
-            </p>
-          </div>
-        </div>
+      {/* Main Nav Links */}
+      <nav className="flex-1 overflow-y-auto space-y-1 pr-0.5" aria-label="Workspace navigation">
+        {ALL_NAV_ITEMS.slice(0, 7).map((item) => {
+          const Icon = item.icon
+          const isActive = location.pathname === item.href
+          return (
+            <Link
+              key={item.href}
+              to={item.href}
+              onClick={onMobileClose}
+              className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors ${
+                isActive
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-zinc-400 [.light_&]:text-neutral-600 hover:bg-white/[0.05] [.light_&]:hover:bg-neutral-200/60 hover:text-zinc-100 [.light_&]:hover:text-neutral-950'
+              }`}
+            >
+              <Icon className="w-[18px] h-[18px] shrink-0 stroke-[1.6]" />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          )
+        })}
+      </nav>
 
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-            className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04] border border-white/[0.06] transition-colors"
-            title="Toggle appearance"
-          >
-            {resolvedTheme === 'dark' ? (
-              <Sun className="w-3.5 h-3.5" />
-            ) : (
-              <Moon className="w-3.5 h-3.5" />
-            )}
-            <span>{resolvedTheme === 'dark' ? 'Light' : 'Dark'}</span>
-          </button>
+      {/* Bottom Utility Links & Workspace Card */}
+      <div className="pt-3 mt-2 border-t border-white/[0.06] [.light_&]:border-neutral-200 space-y-1">
+        <Link
+          to="/security"
+          onClick={onMobileClose}
+          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors ${
+            location.pathname === '/security'
+              ? 'bg-blue-600 text-white'
+              : 'text-zinc-400 [.light_&]:text-neutral-600 hover:bg-white/[0.05] [.light_&]:hover:bg-neutral-200/60'
+          }`}
+        >
+          <Shield className="w-[18px] h-[18px] shrink-0 stroke-[1.6]" />
+          <span>Security Vault</span>
+        </Link>
+        <Link
+          to="/privacy"
+          onClick={onMobileClose}
+          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium text-zinc-400 [.light_&]:text-neutral-600 hover:bg-white/[0.05] [.light_&]:hover:bg-neutral-200/60 transition-colors"
+        >
+          <LifeBuoy className="w-[18px] h-[18px] shrink-0 stroke-[1.6]" />
+          <span>Privacy &amp; Support</span>
+        </Link>
+        <Link
+          to="/settings"
+          onClick={onMobileClose}
+          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors ${
+            location.pathname === '/settings'
+              ? 'bg-blue-600 text-white'
+              : 'text-zinc-400 [.light_&]:text-neutral-600 hover:bg-white/[0.05] [.light_&]:hover:bg-neutral-200/60'
+          }`}
+        >
+          <SettingsIcon className="w-[18px] h-[18px] shrink-0 stroke-[1.6]" />
+          <span>Settings</span>
+        </Link>
 
-          <button
-            onClick={onLogout}
-            className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-rose-300 hover:bg-rose-500/10 border border-white/[0.06] transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign out</span>
-          </button>
-        </div>
+        <Link
+          to="/settings"
+          onClick={onMobileClose}
+          className="mt-2 flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#222226] [.light_&]:bg-white border border-white/[0.06] [.light_&]:border-neutral-200 hover:opacity-90 transition-opacity"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-blue-600 text-white font-semibold text-xs flex items-center justify-center shrink-0">
+              WG
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-white [.light_&]:text-neutral-950 truncate">
+                WealthGuard OS
+              </p>
+              <p className="text-[11px] text-zinc-400 [.light_&]:text-neutral-500 truncate">
+                {user?.email || 'vault@wealthguard.ai'}
+              </p>
+            </div>
+          </div>
+          <ChevronsUpDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+        </Link>
       </div>
     </aside>
   )
 
   return (
     <>
-      {/* Desktop Fixed Sidebar */}
-      <div className="hidden lg:block fixed left-0 top-0 h-screen z-50">
+      {/* Desktop Floating Sidebar (inset 12px) */}
+      <div className="hidden lg:block fixed left-3 top-3 bottom-3 z-40">
         {sidebarContent}
       </div>
 
       {/* Mobile Slide-Over Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
+        <div className="lg:hidden fixed inset-0 z-50 flex p-3">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={onMobileClose}
           />
           <div className="relative z-10 h-full">{sidebarContent}</div>
+        </div>
+      )}
+
+      {/* Quick Search Modal (⌘K) */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start justify-center pt-24 p-4"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-[#18181B] [.light_&]:bg-white border border-white/[0.1] [.light_&]:border-neutral-200 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-white/[0.08] [.light_&]:border-neutral-200">
+              <Search className="w-4 h-4 text-zinc-400" />
+              <input
+                autoFocus
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Jump to any page..."
+                className="flex-1 bg-transparent text-sm text-white [.light_&]:text-neutral-950 placeholder-zinc-500 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setSearchOpen(false)}
+                className="text-xs text-zinc-400 hover:text-white [.light_&]:hover:text-neutral-900"
+              >
+                ESC
+              </button>
+            </div>
+            <div className="p-2 max-h-72 overflow-y-auto space-y-0.5">
+              {filteredItems.map((item) => {
+                const Icon = item.icon
+                return (
+                  <button
+                    key={item.href}
+                    type="button"
+                    onClick={() => {
+                      navigate(item.href)
+                      setSearchOpen(false)
+                      setQuery('')
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm text-zinc-200 [.light_&]:text-neutral-800 hover:bg-blue-600 hover:text-white transition-colors text-left"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="w-4 h-4" />
+                      <span>{item.label}</span>
+                    </span>
+                    <span className="text-[11px] opacity-60">{item.group}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         </div>
       )}
     </>

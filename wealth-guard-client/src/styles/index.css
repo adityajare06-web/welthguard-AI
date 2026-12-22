@@ -222,6 +222,94 @@
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
   }
+
+  /* BoardUI-inspired Main App Shell (scoped so Landing & Login stay untouched) */
+  .boardui-shell {
+    background-color: #121212;
+    color: #fafafa;
+  }
+
+  html.light .boardui-shell {
+    background-color: #ffffff !important;
+    color: #0a0a0a !important;
+  }
+
+  .boardui-shell .card {
+    background-color: #1a1a1d;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  html.light .boardui-shell .card {
+    background-color: #f5f5f5 !important;
+    border-color: transparent !important;
+  }
+
+  .boardui-shell .btn-primary {
+    background-color: #2563eb;
+    color: #ffffff;
+    border-radius: 10px;
+    font-weight: 500;
+  }
+
+  .boardui-shell .btn-primary:hover {
+    background-color: #1d4ed8;
+  }
+
+  html.light .boardui-shell .btn-primary {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+  }
+
+  .boardui-shell .btn-secondary {
+    background-color: #262629;
+    color: #fafafa;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  html.light .boardui-shell .btn-secondary {
+    background-color: #ffffff !important;
+    color: #0a0a0a !important;
+    border-color: #e5e5e5 !important;
+  }
+
+  .boardui-shell .input {
+    background-color: #141416;
+    border-color: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+  }
+
+  html.light .boardui-shell .input {
+    background-color: #ffffff !important;
+    color: #0a0a0a !important;
+    border-color: #e5e5e5 !important;
+  }
+
+  .boardui-shell .table-container {
+    background-color: #161618;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .boardui-shell .table th {
+    background-color: #1d1d20;
+  }
+
+  html.light .boardui-shell .table-container {
+    background-color: #ffffff !important;
+    border-color: #e5e5e5 !important;
+  }
+
+  html.light .boardui-shell .table th {
+    background-color: #f5f5f5 !important;
+    color: #737373 !important;
+  }
+
+  html.light .boardui-shell .table td {
+    color: #171717 !important;
+    border-color: #e5e5e5 !important;
+  }
 }
 
 .tabular-nums {

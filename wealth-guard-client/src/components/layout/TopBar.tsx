@@ -10,7 +10,9 @@ import {
   Sun,
   Moon,
   LogOut,
+  ChevronRight,
   ChevronDown,
+  Plus,
 } from 'lucide-react'
 import { getUserAvatar, onAvatarChange } from '@utils/avatar'
 
@@ -25,14 +27,14 @@ interface TopBarProps {
 }
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/dashboard': 'Overview',
+  '/dashboard': 'Finance',
   '/accounts': 'Accounts Hub',
   '/transactions': 'Transactions',
   '/portfolio': 'Portfolio',
   '/networth': 'Net Worth',
-  '/investments': 'Investments',
+  '/investments': 'Investments & SIP',
   '/chat': 'AI Analyst',
-  '/security': 'Security & Vault',
+  '/security': 'Security Vault',
   '/settings': 'Profile & Settings',
 }
 
@@ -79,178 +81,204 @@ export function TopBar({
   }, [])
 
   return (
-    <header className="h-16 bg-[#0f1011]/75 backdrop-blur-[24px] border-b border-white/[0.08] flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-40">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-lg bg-[#0C0C0F] text-zinc-300 hover:text-white border border-white/[0.08]"
-          aria-label="Open navigation menu"
-        >
-          <Menu className="w-4 h-4" />
-        </button>
-        <h1 className="font-display-serif text-xl font-light text-white tracking-tight">{pageTitle}</h1>
-        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.08] border border-white/[0.15] text-[#f5f5f7] text-[10px] font-mono uppercase tracking-[0.12em]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#00b3dd]" />
-          Encrypted
+    <header className="w-full space-y-2.5 pb-3 border-b border-white/[0.06] [.light_&]:border-neutral-200">
+      {/* BoardUI Breadcrumb Trail */}
+      <div className="flex items-center gap-1.5 text-xs text-zinc-400 [.light_&]:text-neutral-500 px-0.5">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-4 h-4 rounded bg-blue-600 text-white text-[9px] font-bold inline-flex items-center justify-center">
+            W
+          </span>
+          <span>WealthGuard</span>
         </span>
+        <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+        <span className="inline-flex items-center gap-1.5 truncate max-w-[140px]">
+          <span className="w-4 h-4 rounded-full bg-white/10 [.light_&]:bg-neutral-200 text-[9px] font-semibold inline-flex items-center justify-center">
+            {initials}
+          </span>
+          <span className="truncate">{user?.full_name?.split(' ')[0] || 'Client'}</span>
+        </span>
+        <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+        <span className="font-medium text-white [.light_&]:text-neutral-950">{pageTitle}</span>
       </div>
 
-      <div className="flex items-center gap-2.5">
-        <div className="hidden md:flex items-center gap-2 text-xs text-zinc-400 bg-[#0C0C0F] px-3 py-1.5 rounded-full border border-white/[0.08] font-mono">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          <span>NSE / BSE</span>
-          <span className="text-zinc-600">·</span>
-          <span className="text-zinc-300">Live</span>
-        </div>
-
-        {/* Notifications */}
-        <div className="relative">
-          <button
-            onClick={() => {
-              setShowNotifications(!showNotifications)
-              setShowProfileMenu(false)
-            }}
-            className="p-2 rounded-full bg-[#0C0C0F] text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors border border-white/[0.08] relative"
-            title="Security Alerts"
-          >
-            <Bell className="w-4 h-4" />
-            {notifications > 0 && (
-              <span className="absolute -top-1 -right-1 bg-rose-500 text-white rounded-full text-[10px] w-4 h-4 flex items-center justify-center font-semibold">
-                {notifications}
-              </span>
-            )}
-          </button>
-
-          {showNotifications && (
-            <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-[#0C0C0F] rounded-2xl shadow-2xl border border-white/[0.1] p-4 z-50">
-              <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-                <h4 className="font-medium text-xs text-white flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-emerald-400" /> Security Activity
-                </h4>
-                <span className="text-[10px] font-mono text-zinc-500">AES-256-GCM</span>
-              </div>
-              <div className="pt-3 space-y-2">
-                <div className="p-2.5 bg-[#09090C] rounded-xl border border-white/[0.06]">
-                  <p className="text-xs font-medium text-zinc-200">Encryption Key Active</p>
-                  <p className="text-[11px] text-zinc-500 mt-0.5">Session envelope verified.</p>
-                </div>
-                <div className="p-2.5 bg-[#09090C] rounded-xl border border-white/[0.06]">
-                  <p className="text-xs font-medium text-zinc-200">Authorized Browser</p>
-                  <p className="text-[11px] text-zinc-500 mt-0.5">Signed in as {user?.email || 'client'}.</p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* User Profile Dropdown */}
-        <div className="relative" ref={profileRef}>
+      {/* BoardUI Header Row (h1 + 36px Action Cluster) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => {
-              setShowProfileMenu(!showProfileMenu)
-              setShowNotifications(false)
-            }}
-            className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-[#0C0C0F] border border-white/[0.1] hover:border-white/[0.2] transition-colors"
-            aria-label="Open profile menu"
+            onClick={onMenuClick}
+            className="lg:hidden w-9 h-9 rounded-[10px] bg-[#1A1A1D] [.light_&]:bg-white text-zinc-200 [.light_&]:text-neutral-800 border border-white/[0.1] [.light_&]:border-neutral-200 flex items-center justify-center shadow-xs"
+            aria-label="Open navigation menu"
           >
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={user?.full_name || 'Profile'}
-                className="w-7 h-7 rounded-full object-cover border border-white/[0.15]"
-              />
-            ) : (
-              <span className="w-7 h-7 rounded-full bg-white text-black font-mono text-[11px] font-semibold flex items-center justify-center">
-                {initials}
-              </span>
-            )}
-            <span className="hidden sm:inline text-xs font-medium text-zinc-200 max-w-[110px] truncate">
-              {user?.full_name?.split(' ')[0] || 'Account'}
-            </span>
-            <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+            <Menu className="w-4 h-4" />
+          </button>
+          <h1 className="text-[20px] leading-[26px] font-medium tracking-tight text-white [.light_&]:text-neutral-950 px-0.5">
+            {pageTitle}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {/* Theme Toggle (36x36) */}
+          <button
+            type="button"
+            onClick={onThemeToggle}
+            className="w-9 h-9 rounded-[10px] bg-[#1A1A1D] [.light_&]:bg-white text-zinc-300 [.light_&]:text-neutral-700 hover:opacity-80 border border-white/[0.1] [.light_&]:border-neutral-200 flex items-center justify-center transition-opacity"
+            title={resolvedTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label="Toggle theme"
+          >
+            {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
-          {showProfileMenu && (
-            <div className="absolute right-0 mt-2 w-64 bg-[#0C0C0F] rounded-2xl shadow-2xl border border-white/[0.1] overflow-hidden z-50">
-              <div className="p-3.5 border-b border-white/[0.08] flex items-center gap-3">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={user?.full_name || 'Profile'}
-                    className="w-9 h-9 rounded-full object-cover border border-white/[0.15] shrink-0"
-                  />
-                ) : (
-                  <span className="w-9 h-9 rounded-full bg-white text-black font-mono text-xs font-semibold flex items-center justify-center shrink-0">
-                    {initials}
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-white truncate">
-                    {user?.full_name || 'WealthGuard Member'}
-                  </p>
-                  <p className="text-[11px] text-zinc-400 truncate">{user?.email}</p>
+          {/* Notification Bell (36x36) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setShowNotifications(!showNotifications)
+                setShowProfileMenu(false)
+              }}
+              className="w-9 h-9 rounded-[10px] bg-[#1A1A1D] [.light_&]:bg-white text-zinc-300 [.light_&]:text-neutral-700 hover:opacity-80 border border-white/[0.1] [.light_&]:border-neutral-200 flex items-center justify-center relative transition-opacity"
+              title="Security Alerts"
+            >
+              <Bell className="w-4 h-4" />
+              {notifications > 0 && (
+                <span className="absolute -top-1 -right-1 bg-rose-500 text-white rounded-full text-[10px] w-4 h-4 flex items-center justify-center font-semibold">
+                  {notifications}
+                </span>
+              )}
+            </button>
+
+            {showNotifications && (
+              <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-[#18181B] [.light_&]:bg-white rounded-2xl shadow-2xl border border-white/[0.1] [.light_&]:border-neutral-200 p-4 z-50">
+                <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] [.light_&]:border-neutral-200">
+                  <h4 className="font-medium text-xs text-white [.light_&]:text-neutral-950 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-emerald-500" /> Security Activity
+                  </h4>
+                  <span className="text-[10px] font-mono text-zinc-400">AES-256-GCM</span>
+                </div>
+                <div className="pt-3 space-y-2">
+                  <div className="p-2.5 bg-white/[0.04] [.light_&]:bg-neutral-100 rounded-xl">
+                    <p className="text-xs font-medium text-zinc-200 [.light_&]:text-neutral-900">
+                      Encryption Key Active
+                    </p>
+                    <p className="text-[11px] text-zinc-400 [.light_&]:text-neutral-500 mt-0.5">
+                      Session envelope verified.
+                    </p>
+                  </div>
+                  <div className="p-2.5 bg-white/[0.04] [.light_&]:bg-neutral-100 rounded-xl">
+                    <p className="text-xs font-medium text-zinc-200 [.light_&]:text-neutral-900">
+                      Authorized Browser
+                    </p>
+                    <p className="text-[11px] text-zinc-400 [.light_&]:text-neutral-500 mt-0.5">
+                      Signed in as {user?.email || 'client'}.
+                    </p>
+                  </div>
                 </div>
               </div>
+            )}
+          </div>
 
-              <div className="p-1.5 space-y-0.5 text-xs">
-                <Link
-                  to="/settings"
-                  onClick={() => setShowProfileMenu(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-zinc-200 hover:bg-white/[0.06] transition-colors"
-                >
-                  <UserIcon className="w-3.5 h-3.5 text-zinc-400" />
-                  <span>Profile &amp; Settings</span>
-                </Link>
-                <Link
-                  to="/accounts"
-                  onClick={() => setShowProfileMenu(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-zinc-200 hover:bg-white/[0.06] transition-colors"
-                >
-                  <Landmark className="w-3.5 h-3.5 text-zinc-400" />
-                  <span>Connected Accounts</span>
-                </Link>
-                <Link
-                  to="/security"
-                  onClick={() => setShowProfileMenu(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-zinc-200 hover:bg-white/[0.06] transition-colors"
-                >
-                  <Shield className="w-3.5 h-3.5 text-zinc-400" />
-                  <span>Security &amp; MFA</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onThemeToggle()
-                    setShowProfileMenu(false)
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-zinc-200 hover:bg-white/[0.06] transition-colors text-left"
-                >
-                  {resolvedTheme === 'dark' ? (
-                    <Sun className="w-3.5 h-3.5 text-zinc-400" />
+          {/* Primary Blue CTA (BoardUI style) */}
+          <Link
+            to={location.pathname === '/accounts' ? '/transactions' : '/transactions'}
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium shadow-xs transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add transaction</span>
+          </Link>
+
+          {/* Profile Menu Pill */}
+          <div className="relative" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setShowProfileMenu(!showProfileMenu)
+                setShowNotifications(false)
+              }}
+              className="h-9 flex items-center gap-2 pl-1.5 pr-2.5 rounded-[10px] bg-[#1A1A1D] [.light_&]:bg-white border border-white/[0.1] [.light_&]:border-neutral-200 hover:opacity-90 transition-opacity"
+              aria-label="Open profile menu"
+            >
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={user?.full_name || 'Profile'}
+                  className="w-6 h-6 rounded-full object-cover"
+                />
+              ) : (
+                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-[10px] font-semibold flex items-center justify-center">
+                  {initials}
+                </span>
+              )}
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+            </button>
+
+            {showProfileMenu && (
+              <div className="absolute right-0 mt-2 w-60 bg-[#18181B] [.light_&]:bg-white rounded-2xl shadow-2xl border border-white/[0.1] [.light_&]:border-neutral-200 overflow-hidden z-50">
+                <div className="p-3.5 border-b border-white/[0.08] [.light_&]:border-neutral-200 flex items-center gap-3">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={user?.full_name || 'Profile'}
+                      className="w-9 h-9 rounded-full object-cover shrink-0"
+                    />
                   ) : (
-                    <Moon className="w-3.5 h-3.5 text-zinc-400" />
+                    <span className="w-9 h-9 rounded-full bg-blue-600 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                      {initials}
+                    </span>
                   )}
-                  <span>{resolvedTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
-                </button>
-              </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white [.light_&]:text-neutral-950 truncate">
+                      {user?.full_name || 'WealthGuard Member'}
+                    </p>
+                    <p className="text-[11px] text-zinc-400 [.light_&]:text-neutral-500 truncate">
+                      {user?.email}
+                    </p>
+                  </div>
+                </div>
 
-              <div className="p-1.5 border-t border-white/[0.08]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowProfileMenu(false)
-                    onLogout?.()
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-rose-400 hover:bg-rose-500/10 transition-colors text-left"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out</span>
-                </button>
+                <div className="p-1.5 space-y-0.5 text-xs">
+                  <Link
+                    to="/settings"
+                    onClick={() => setShowProfileMenu(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-zinc-200 [.light_&]:text-neutral-800 hover:bg-white/[0.06] [.light_&]:hover:bg-neutral-100"
+                  >
+                    <UserIcon className="w-3.5 h-3.5 text-zinc-400" />
+                    <span>Profile &amp; Settings</span>
+                  </Link>
+                  <Link
+                    to="/accounts"
+                    onClick={() => setShowProfileMenu(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-zinc-200 [.light_&]:text-neutral-800 hover:bg-white/[0.06] [.light_&]:hover:bg-neutral-100"
+                  >
+                    <Landmark className="w-3.5 h-3.5 text-zinc-400" />
+                    <span>Connected Accounts</span>
+                  </Link>
+                  <Link
+                    to="/security"
+                    onClick={() => setShowProfileMenu(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-zinc-200 [.light_&]:text-neutral-800 hover:bg-white/[0.06] [.light_&]:hover:bg-neutral-100"
+                  >
+                    <Shield className="w-3.5 h-3.5 text-zinc-400" />
+                    <span>Security &amp; MFA</span>
+                  </Link>
+                </div>
+
+                <div className="p-1.5 border-t border-white/[0.08] [.light_&]:border-neutral-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowProfileMenu(false)
+                      onLogout?.()
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-rose-400 hover:bg-rose-500/10 text-left"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </header>
