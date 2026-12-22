@@ -13,7 +13,26 @@ export function MainLayout() {
   const { user, logout } = useAuth()
   const { theme, resolvedTheme, setTheme } = useTheme()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('wg_sidebar_collapsed') === 'true'
+    } catch {
+      return false
+    }
+  })
   const navigate = useNavigate()
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('wg_sidebar_collapsed', String(next))
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }
 
   const handleLogout = async () => {
     setMobileMenuOpen(false)
@@ -38,7 +57,7 @@ export function MainLayout() {
           src={resolvedTheme === 'dark' ? '/images/modules-bg.jpg' : '/images/ecosystem-bg.jpg'}
           alt=""
           className={`w-full h-full object-cover object-center transition-opacity duration-300 ${
-            resolvedTheme === 'dark' ? 'opacity-45' : 'opacity-25'
+            resolvedTheme === 'dark' ? 'opacity-60' : 'opacity-35'
           }`}
         />
         <div
@@ -65,9 +84,19 @@ export function MainLayout() {
         onLogout={handleLogout}
         mobileOpen={mobileMenuOpen}
         onMobileClose={() => setMobileMenuOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={toggleSidebar}
       />
-      <div className="relative z-10 flex-1 flex flex-col lg:pl-[284px] min-w-0">
-        <div className="w-full max-w-[1300px] mx-auto px-3 sm:px-6 pt-3 sm:pt-5 flex-1 flex flex-col">
+      <div
+        className={`relative z-10 flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ${
+          sidebarCollapsed ? 'lg:pl-[96px]' : 'lg:pl-[284px]'
+        }`}
+      >
+        <div
+          className={`w-full mx-auto pt-3 sm:pt-5 flex-1 flex flex-col transition-all duration-300 ${
+            sidebarCollapsed ? 'max-w-none px-4 sm:px-6' : 'max-w-[1300px] px-3 sm:px-6'
+          }`}
+        >
           <TopBar
             user={user}
             theme={theme}
