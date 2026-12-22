@@ -52,7 +52,11 @@
   code,
   kbd,
   pre {
-    font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: 'Roboto Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .font-display-serif {
+    font-family: 'DM Serif Display', Georgia, serif;
   }
 
   /* Light mode overrides for dark-first utility classes */
