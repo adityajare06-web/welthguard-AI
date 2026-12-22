@@ -10,12 +10,13 @@ from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import get_current_user
+from app.core.config import settings
 from app.core.database import get_db_session
 from app.core.exceptions import NotFoundError, ValidationError
 from app.models.portfolio import Asset, AssetExchange, AssetType, Holding, Portfolio
@@ -779,3 +780,177 @@ async def sync_broker_token_holdings(
         raise ValidationError(f"{broker.title()} API sync failed: {exc}")
 
     return await _upsert_demat_holdings(db, current_user, account, broker, parsed)
+
+
+@router.post("/{account_id}/import-pdf")
+async def import_pdf_statement(
+    account_id: UUID,
+    file: UploadFile = File(...),
+    password: Optional[str] = Form(None),
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Extract transactions or holdings from an uploaded PDF bank/Demat statement."""
+    account = await db.get(Account, account_id)
+    if not account or account.user_id != current_user.id:
+        raise NotFoundError("Account not found")
+
+    if not (file.filename or "").lower().endswith(".pdf"):
+        raise ValidationError("Please upload a valid .pdf file.")
+
+    content = await file.read()
+    if not content:
+        raise ValidationError("Uploaded PDF file is empty.")
+
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        raise ValidationError("PDF parser (pypdf) is not installed on the server.")
+
+    try:
+        reader = PdfReader(io.BytesIO(content))
+        if reader.is_encrypted:
+            if not password:
+                raise ValidationError("This PDF is password-protected. Please enter the PDF password and try again.")
+            res = reader.decrypt(password.strip())
+            if res == 0:
+                raise ValidationError("Incorrect PDF password. Please check and try again.")
+        extracted_pages = [page.extract_text() or "" for page in reader.pages]
+        full_text = "\n".join(extracted_pages).strip()
+    except ValidationError:
+        raise
+    except Exception as exc:
+        raise ValidationError(f"Could not read PDF statement: {exc}")
+
+    if not full_text:
+        raise ValidationError("No selectable text found in this PDF (it may be a scanned image PDF).")
+
+    is_demat = account.type in (AccountType.DEMAT, AccountType.TRADING)
+
+    # 1) Try Groq AI structured extraction if GROQ_API_KEY is available
+    ai_rows: List[Dict[str, Any]] = []
+    if settings.GROQ_API_KEY:
+        try:
+            prompt = (
+                (
+                    "Extract stock/mutual fund holdings from this Indian Demat/CAS PDF text. "
+                    "Return ONLY a JSON array of objects with keys: symbol, quantity, price, is_mf (boolean)."
+                )
+                if is_demat
+                else (
+                    "Extract bank transactions from this Indian bank/Slice statement PDF text. "
+                    "Return ONLY a JSON array of objects with keys: date (YYYY-MM-DD), description, amount (positive number), type ('income' or 'expense'). "
+                    "Ignore opening/closing balance summary lines."
+                )
+            )
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                groq_res = await client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {settings.GROQ_API_KEY.strip()}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": "llama-3.3-70b-versatile",
+                        "temperature": 0.0,
+                        "messages": [
+                            {"role": "system", "content": "You are a strict financial parser that outputs only valid JSON arrays."},
+                            {"role": "user", "content": f"{prompt}\n\nSTATEMENT TEXT:\n{full_text[:14000]}"},
+                        ],
+                    },
+                )
+                if groq_res.status_code == 200:
+                    raw_content = groq_res.json()["choices"][0]["message"]["content"].strip()
+                    m = re.search(r"\[.*\]", raw_content, re.DOTALL)
+                    if m:
+                        parsed_json = json.loads(m.group(0))
+                        if isinstance(parsed_json, list):
+                            ai_rows = parsed_json
+        except Exception:
+            ai_rows = []
+
+    if is_demat:
+        parsed_holdings: List[Dict[str, Any]] = []
+        for item in ai_rows:
+            sym = str(item.get("symbol") or "").strip().upper()[:50]
+            qty = _parse_num(item.get("quantity") or 0)
+            price = _parse_num(item.get("price") or 0)
+            if sym and qty > 0 and price > 0:
+                parsed_holdings.append({
+                    "symbol": sym,
+                    "quantity": qty,
+                    "avg_price": price,
+                    "ltp": price,
+                    "exchange": "AMFI" if item.get("is_mf") else "NSE",
+                })
+        if not parsed_holdings:
+            raise ValidationError("Could not detect holdings in this PDF. Try exporting a CSV from your broker.")
+        res = await _upsert_demat_holdings(db, current_user, account, (account.institution or account.name).lower(), parsed_holdings)
+        return {"mode": "holdings", "imported_count": res["synced_count"], "net_change": res["total_value"], "account": res["account"]}
+
+    # Bank / Salary / Savings transactions
+    tx_rows: List[Dict[str, Any]] = []
+    for item in ai_rows:
+        amt = _parse_num(item.get("amount") or 0)
+        if amt <= 0:
+            continue
+        desc = str(item.get("description") or "Bank Entry").strip()[:200]
+        raw_t = str(item.get("type") or "expense").lower()
+        tx_type = TransactionType.INCOME if raw_t in ("income", "credit", "cr") else TransactionType.EXPENSE
+        tx_date = _parse_date_safe(str(item.get("date") or ""))
+        tx_rows.append({"date": tx_date, "description": desc, "amount": amt, "type": tx_type})
+
+    # 2) Regex fallback if AI didn't run or returned empty
+    if not tx_rows:
+        for ln in full_text.splitlines():
+            clean = ln.strip()
+            if not clean or any(skip in clean.lower() for skip in ("opening balance", "closing balance", "statement period", "page ")):
+                continue
+            date_m = re.search(r"(\d{1,2}[-/ ]\w{3,9}[-/ ]\d{2,4}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{4}-\d{2}-\d{2})", clean)
+            amt_m = re.search(r"(?:₹|inr|rs\.?|\+|-)?\s*([\d,]+\.\d{2}|\d{2,}(?:,\d{3})+)\s*(cr|dr|credited|debited)?", clean, re.IGNORECASE)
+            if not (date_m and amt_m):
+                continue
+            amt = _parse_num(amt_m.group(1))
+            if amt <= 0:
+                continue
+            is_cr = bool(
+                re.search(r"\b(cr|credit|credited|salary|refund|deposit|received)\b", clean, re.IGNORECASE)
+                or clean.lstrip().startswith("+")
+            )
+            tx_type = TransactionType.INCOME if is_cr else TransactionType.EXPENSE
+            tx_rows.append({
+                "date": _parse_date_safe(date_m.group(1)),
+                "description": clean[:200],
+                "amount": amt,
+                "type": tx_type,
+            })
+
+    if not tx_rows:
+        raise ValidationError("Could not detect transactions in this PDF. Try downloading the CSV statement or pasting rows.")
+
+    net_delta = Decimal("0")
+    for row in tx_rows:
+        tx = Transaction(
+            user_id=current_user.id,
+            account_id=account.id,
+            amount=row["amount"],
+            currency=account.currency,
+            type=row["type"],
+            category=_auto_categorize(row["description"], row["type"]),
+            description=row["description"],
+            date=row["date"],
+        )
+        db.add(tx)
+        net_delta += row["amount"] if row["type"] == TransactionType.INCOME else -row["amount"]
+
+    account.balance = (account.balance or Decimal("0")) + net_delta
+    account.last_synced_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(account)
+
+    return {
+        "mode": "transactions",
+        "imported_count": len(tx_rows),
+        "net_change": float(net_delta),
+        "account": account.to_dict(),
+    }

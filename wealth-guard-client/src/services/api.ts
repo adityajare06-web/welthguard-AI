@@ -223,6 +223,17 @@ class ApiService {
   async importAccountStatement(id: string, raw_text: string) {
     return this.post<any>(`/api/v1/accounts/${id}/import-statement`, { raw_text })
   }
+  async importAccountPdf(id: string, file: File, password?: string) {
+    const formData = new FormData()
+    formData.append('file', file)
+    if (password?.trim()) formData.append('password', password.trim())
+    const response = await this.client.post<any>(
+      `/api/v1/accounts/${id}/import-pdf`,
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 }
+    )
+    return response.data
+  }
   async triggerAccountRecurring(id: string, data: any = {}) {
     return this.post<any>(`/api/v1/accounts/${id}/run-recurring`, data)
   }

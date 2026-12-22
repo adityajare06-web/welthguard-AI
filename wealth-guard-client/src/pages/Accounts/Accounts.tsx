@@ -83,6 +83,8 @@ export function Accounts() {
 
   const [importTarget, setImportTarget] = useState<any | null>(null)
   const [rawImportText, setRawImportText] = useState('')
+  const [selectedPdfFile, setSelectedPdfFile] = useState<File | null>(null)
+  const [pdfPassword, setPdfPassword] = useState('')
 
   const [brokerSyncTarget, setBrokerSyncTarget] = useState<any | null>(null)
   const [brokerMode, setBrokerMode] = useState<'angel_one' | 'dhan' | 'upstox'>('angel_one')
@@ -144,12 +146,26 @@ export function Accounts() {
   })
 
   const importStatementMut = useMutation({
-    mutationFn: ({ id, raw_text }: { id: string; raw_text: string }) =>
-      api.importAccountStatement(id, raw_text),
+    mutationFn: ({
+      id,
+      raw_text,
+      pdfFile,
+      password,
+    }: {
+      id: string
+      raw_text: string
+      pdfFile?: File | null
+      password?: string
+    }) =>
+      pdfFile
+        ? api.importAccountPdf(id, pdfFile, password)
+        : api.importAccountStatement(id, raw_text),
     onSuccess: (res: any) => {
       refetch()
       setImportTarget(null)
       setRawImportText('')
+      setSelectedPdfFile(null)
+      setPdfPassword('')
       setErrMsg('')
       setMsg(
         res.mode === 'holdings'
@@ -273,8 +289,14 @@ export function Accounts() {
     })
   }
 
-  const handleCsvFile = (file?: File) => {
+  const handleStatementFile = (file?: File) => {
     if (!file) return
+    if (file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf') {
+      setSelectedPdfFile(file)
+      setRawImportText('')
+      return
+    }
+    setSelectedPdfFile(null)
     const reader = new FileReader()
     reader.onload = () => setRawImportText(String(reader.result || ''))
     reader.readAsText(file)
@@ -607,14 +629,16 @@ export function Accounts() {
                       onClick={() => {
                         setImportTarget(acc)
                         setRawImportText('')
+                        setSelectedPdfFile(null)
+                        setPdfPassword('')
                       }}
                       className="btn-secondary text-xs py-1.5 px-3"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>
                         {acc.type === 'demat'
-                          ? 'Auto-Import Broker CSV'
-                          : 'Auto-Import Bank CSV / Alerts'}
+                          ? 'Auto-Import Broker CSV / PDF'
+                          : 'Auto-Import Bank PDF / CSV'}
                       </span>
                     </button>
 
@@ -659,8 +683,8 @@ export function Accounts() {
                 </h3>
                 <p className="text-xs text-zinc-400 mt-0.5">
                   {importTarget.type === 'demat'
-                    ? 'Upload or paste CSV from Zerodha, Groww, Angel One, Upstox, or Dhan (Symbol, Quantity, Price).'
-                    : 'Upload bank statement CSV or paste SMS/email alerts (e.g. "Credited INR 85000 Salary", "Debited Rs 450 Swiggy").'}
+                    ? 'Upload PDF/CSV from Zerodha, Groww, Angel One, Upstox, or Dhan.'
+                    : 'Upload bank statement PDF/CSV (Slice, HDFC, SBI, ICICI, etc.) or paste SMS/email alerts.'}
                 </p>
               </div>
               <button
@@ -674,32 +698,64 @@ export function Accounts() {
 
             <div>
               <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-                Upload CSV File (optional)
+                Upload Statement File (PDF, CSV, or TXT)
               </label>
               <input
                 type="file"
-                accept=".csv,.txt"
-                onChange={(e) => handleCsvFile(e.target.files?.[0])}
+                accept=".pdf,.csv,.txt,application/pdf"
+                onChange={(e) => handleStatementFile(e.target.files?.[0])}
                 className="block w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-medium file:bg-white file:text-black hover:file:bg-zinc-200 cursor-pointer"
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-                Or Paste Rows / Bank Alerts
-              </label>
-              <textarea
-                rows={6}
-                className="input font-mono text-xs"
-                placeholder={
-                  importTarget.type === 'demat'
-                    ? 'Symbol,Qty,Avg_Price\nRELIANCE,10,2850\nTCS,5,3920\nINFY,12,1640'
-                    : 'Credited INR 85000 Monthly Salary\nDebited Rs 450 Swiggy UPI\nDebited Rs 18500 House Rent'
-                }
-                value={rawImportText}
-                onChange={(e) => setRawImportText(e.target.value)}
-              />
-            </div>
+            {selectedPdfFile ? (
+              <div className="p-3.5 rounded-xl bg-[#09090C] border border-emerald-500/30 space-y-3">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-emerald-300 font-medium truncate">
+                    PDF ready: {selectedPdfFile.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPdfFile(null)
+                      setPdfPassword('')
+                    }}
+                    className="text-zinc-400 hover:text-white shrink-0"
+                  >
+                    Remove
+                  </button>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-zinc-400 mb-1">
+                    PDF Password (only if your bank statement is password-protected)
+                  </label>
+                  <input
+                    type="password"
+                    className="input text-xs"
+                    placeholder="Optional statement password"
+                    value={pdfPassword}
+                    onChange={(e) => setPdfPassword(e.target.value)}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+                  Or Paste Rows / Bank Alerts
+                </label>
+                <textarea
+                  rows={6}
+                  className="input font-mono text-xs"
+                  placeholder={
+                    importTarget.type === 'demat'
+                      ? 'Symbol,Qty,Avg_Price\nRELIANCE,10,2850\nTCS,5,3920\nINFY,12,1640'
+                      : 'Credited INR 85000 Monthly Salary\nDebited Rs 450 Swiggy UPI\nDebited Rs 18500 House Rent'
+                  }
+                  value={rawImportText}
+                  onChange={(e) => setRawImportText(e.target.value)}
+                />
+              </div>
+            )}
 
             <div className="flex justify-end gap-2.5">
               <button
@@ -711,9 +767,14 @@ export function Accounts() {
               </button>
               <button
                 type="button"
-                disabled={!rawImportText.trim() || importStatementMut.isPending}
+                disabled={(!selectedPdfFile && !rawImportText.trim()) || importStatementMut.isPending}
                 onClick={() =>
-                  importStatementMut.mutate({ id: importTarget.id, raw_text: rawImportText })
+                  importStatementMut.mutate({
+                    id: importTarget.id,
+                    raw_text: rawImportText,
+                    pdfFile: selectedPdfFile,
+                    password: pdfPassword,
+                  })
                 }
                 className="btn-primary text-xs py-2 px-4"
               >

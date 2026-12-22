@@ -37,3 +37,4 @@ anthropic>=0.20.0
 # Market Data (pure Python fallback for Windows)
 yfinance>=0.2.35
 ccxt>=4.0.0
+pypdf>=4.0.0
