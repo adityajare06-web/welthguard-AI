@@ -2,7 +2,6 @@ import { Outlet, Navigate, Link } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
 import { BrandLogo } from '@components/common/BrandLogo'
 import { SpatialVaultScene } from '@components/common/SpatialVaultScene'
-import { AmbientBackground } from '@components/common/AmbientBackground'
 import { LegalFooter } from '@components/common/LegalFooter'
 import { Lock, ShieldCheck } from 'lucide-react'
 
@@ -14,8 +13,14 @@ export function AuthLayout() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#0f1011] text-white grid grid-cols-1 lg:grid-cols-12">
-      <AmbientBackground variant="landing" />
+    <div className="relative min-h-screen bg-[#0f1011] text-white grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+      {/* Custom Generated Midnight Gallery Monoliths Backdrop */}
+      <img
+        src="/images/wealth-vault-art.jpg"
+        alt=""
+        aria-hidden="true"
+        className="fixed inset-0 w-full h-full object-cover object-center opacity-35 pointer-events-none select-none"
+      />
       {/* Left Nocturnal Gallery Panel */}
       <aside
         className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-white/[0.08] p-10 xl:p-12 relative overflow-hidden"
@@ -24,6 +29,12 @@ export function AuthLayout() {
             'linear-gradient(180deg, #0f1011 0%, rgb(19,29,39) 28%, rgba(26,71,136,0.34) 65%, #090a0b 100%)',
         }}
       >
+        <img
+          src="/images/hero-gallery-bg.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-45 pointer-events-none select-none"
+        />
         {/* Subtle architectural grid */}
         <div
           className="absolute inset-0 pointer-events-none opacity-[0.03]"
@@ -73,7 +84,7 @@ export function AuthLayout() {
       </aside>
 
       {/* Right Form Container */}
-      <main id="main-content" className="lg:col-span-7 flex flex-col justify-between px-6 py-8 sm:px-10">
+      <main id="main-content" className="relative z-10 lg:col-span-7 flex flex-col justify-between px-6 py-8 sm:px-10">
         <div className="my-auto flex flex-col items-center w-full">
           {/* Mobile Brand Header */}
           <div className="lg:hidden mb-8">
