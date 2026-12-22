@@ -147,7 +147,20 @@ export function Landing() {
               'linear-gradient(180deg, #0f1011 0%, rgb(19,29,39) 24%, rgba(26,71,136,0.42) 62%, #0f1011 100%)',
           }}
         >
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 sm:pt-24 sm:pb-12 text-center space-y-6">
+          {/* Hero Finance Coin & Growth Background Image */}
+          <img
+            src="/images/overall-bg.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-35 pointer-events-none select-none"
+            style={{
+              maskImage:
+                'radial-gradient(ellipse 90% 80% at 50% 45%, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 100%)',
+              WebkitMaskImage:
+                'radial-gradient(ellipse 90% 80% at 50% 45%, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 100%)',
+            }}
+          />
+          <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 sm:pt-24 sm:pb-12 text-center space-y-6">
             {/* Promo Eyebrow Badge */}
             <div className="inline-flex items-center px-8 py-2.5 rounded-full bg-white/[0.12] border border-white/[0.15] font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#fafafa]">
               FREE FOREVER · ZERO HIDDEN FEES · PRIVATE WEALTH OS
@@ -204,14 +217,27 @@ export function Landing() {
           </div>
 
           {/* Interactive 7-Card Fanned 3D Arc */}
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
             <ScrollFanArcStage onSelectTab={setActiveTab} />
           </div>
         </section>
 
         {/* Section 2: Graphite Product Mockup Module (Dark Chrome Frame) */}
-        <section id="showcase-preview" className="bg-[#090a0b] py-20 sm:py-28">
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <section id="showcase-preview" className="relative overflow-hidden bg-[#090a0b] py-20 sm:py-28">
+          {/* Risk & Candlestick Telemetry Background */}
+          <img
+            src="/images/app-bg.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.18] pointer-events-none select-none"
+            style={{
+              maskImage:
+                'radial-gradient(ellipse 85% 75% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0) 100%)',
+              WebkitMaskImage:
+                'radial-gradient(ellipse 85% 75% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0) 100%)',
+            }}
+          />
+          <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <ScrollReveal>
               <div className="text-center max-w-2xl mx-auto space-y-3">
                 <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#9f9fa0]">
@@ -490,36 +516,51 @@ export function Landing() {
         </section>
 
         {/* Section 5: Closing Editorial CTA */}
-        <section className="bg-[#0f1011] py-24 sm:py-32 border-t border-white/[0.08] text-center">
-          <ScrollReveal>
-            <div className="max-w-2xl mx-auto px-4 space-y-6">
-              <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#9f9fa0]">
-                <ShieldCheck className="w-4 h-4 text-[#00b3dd]" />
-                <span>Free to use · Zero hidden fees · 18+</span>
+        <section className="relative overflow-hidden bg-[#0f1011] py-24 sm:py-32 border-t border-white/[0.08] text-center">
+          {/* Financial Report & Security Background */}
+          <img
+            src="/images/landing-bg.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-25 pointer-events-none select-none"
+            style={{
+              maskImage:
+                'radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0) 100%)',
+              WebkitMaskImage:
+                'radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0) 100%)',
+            }}
+          />
+          <div className="relative z-10">
+            <ScrollReveal>
+              <div className="max-w-2xl mx-auto px-4 space-y-6">
+                <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#9f9fa0]">
+                  <ShieldCheck className="w-4 h-4 text-[#00b3dd]" />
+                  <span>Free to use · Zero hidden fees · 18+</span>
+                </div>
+                <h2 className="font-display-serif font-light text-4xl sm:text-6xl leading-[0.95] text-white">
+                  <em className="italic">Simplify</em> how you see every rupee.
+                </h2>
+                <p className="text-base font-light text-[#9f9fa0] max-w-md mx-auto">
+                  Open your encrypted WealthGuard AI workspace in under a minute.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center gap-2 bg-white text-black hover:bg-[#f5f5f7] rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-colors duration-200"
+                  >
+                    <span>Get Started</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center gap-2 border border-white text-white hover:bg-white/[0.08] rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-colors duration-200"
+                  >
+                    <span>Log In</span>
+                  </Link>
+                </div>
               </div>
-              <h2 className="font-display-serif font-light text-4xl sm:text-6xl leading-[0.95] text-white">
-                <em className="italic">Simplify</em> how you see every rupee.
-              </h2>
-              <p className="text-base font-light text-[#9f9fa0] max-w-md mx-auto">
-                Open your encrypted WealthGuard AI workspace in under a minute.
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-2 bg-white text-black hover:bg-[#f5f5f7] rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-colors duration-200"
-                >
-                  <span>Get Started</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-2 border border-white text-white hover:bg-white/[0.08] rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-colors duration-200"
-                >
-                  <span>Log In</span>
-                </Link>
-              </div>
-            </div>
-          </ScrollReveal>
+            </ScrollReveal>
+          </div>
         </section>
       </main>
 
