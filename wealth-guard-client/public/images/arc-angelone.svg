@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="75%" cy="28%" r="78%">
+      <stop offset="0%" stop-color="#0a3326"/>
+      <stop offset="55%" stop-color="#07120f"/>
+      <stop offset="100%" stop-color="#050608"/>
+    </radialGradient>
+    <linearGradient id="candle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="streak" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#34d399" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#a7f3d0" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <g opacity="0.16" stroke="#34d399" stroke-width="1">
+    <line x1="0" y1="220" x2="600" y2="220" stroke-dasharray="4 8"/>
+    <line x1="0" y1="420" x2="600" y2="420" stroke-dasharray="4 8"/>
+    <line x1="0" y1="620" x2="600" y2="620" stroke-dasharray="4 8"/>
+  </g>
+  <g>
+    <line x1="160" y1="440" x2="160" y2="660" stroke="#10b981" stroke-opacity="0.35" stroke-width="2"/>
+    <rect x="142" y="490" width="36" height="110" rx="8" fill="url(#candle)" stroke="#34d399" stroke-opacity="0.35"/>
+    <line x1="255" y1="360" x2="255" y2="620" stroke="#10b981" stroke-opacity="0.4" stroke-width="2"/>
+    <rect x="237" y="410" width="36" height="145" rx="8" fill="url(#candle)" stroke="#34d399" stroke-opacity="0.4"/>
+    <line x1="350" y1="270" x2="350" y2="540" stroke="#34d399" stroke-opacity="0.5" stroke-width="2"/>
+    <rect x="332" y="320" width="36" height="150" rx="8" fill="url(#candle)" stroke="#6ee7b7" stroke-opacity="0.45"/>
+    <line x1="445" y1="160" x2="445" y2="460" stroke="#6ee7b7" stroke-opacity="0.6" stroke-width="2"/>
+    <rect x="427" y="210" width="36" height="175" rx="8" fill="url(#candle)" stroke="#a7f3d0" stroke-opacity="0.55"/>
+  </g>
+  <path d="M60 610 C180 560, 260 470, 355 375 C420 310, 480 220, 560 130" stroke="url(#streak)" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="445" cy="245" r="95" fill="#10b981" fill-opacity="0.12"/>
+</svg>

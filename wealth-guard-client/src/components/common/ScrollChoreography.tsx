@@ -154,6 +154,7 @@ const ARC_CARDS = [
     tag: 'Auto-CSV + PDF',
     delta: '+₹85k / mo',
     icon: Landmark,
+    image: '/images/arc-salary.jpg',
     tint: 'from-sky-500/20 to-zinc-900/90',
     accent: 'text-sky-400',
     pill: null,
@@ -166,6 +167,7 @@ const ARC_CARDS = [
     tag: 'Live Demat Sync',
     delta: '+14.8% YTD',
     icon: LineChart,
+    image: '/images/arc-angelone.svg',
     tint: 'from-emerald-500/20 to-zinc-900/90',
     accent: 'text-emerald-400',
     pill: { text: '@angelone', cls: 'bg-emerald-400 text-black -rotate-6 -top-3 right-3' },
@@ -178,6 +180,7 @@ const ARC_CARDS = [
     tag: 'AMFI + CAS Sync',
     delta: '+16.2% XIRR',
     icon: PieChart,
+    image: '/images/arc-sip.jpg',
     tint: 'from-amber-500/20 to-zinc-900/90',
     accent: 'text-amber-300',
     pill: null,
@@ -190,6 +193,7 @@ const ARC_CARDS = [
     tag: 'Real-Time Net Worth',
     delta: '69.3% Saved',
     icon: TrendingUp,
+    image: '/images/wealth-vault-art.jpg',
     tint: 'from-[#F5F2EB]/15 to-zinc-900/95',
     accent: 'text-[#F5F2EB]',
     pill: null,
@@ -202,6 +206,7 @@ const ARC_CARDS = [
     tag: 'BTC · ETH · SOL',
     delta: 'Live RPC',
     icon: Coins,
+    image: '/images/lens-crypto.jpg',
     tint: 'from-violet-500/20 to-zinc-900/90',
     accent: 'text-violet-300',
     pill: { text: '@onchain', cls: 'bg-indigo-300 text-black rotate-6 -top-3 left-3' },
@@ -214,6 +219,7 @@ const ARC_CARDS = [
     tag: 'AES-256 + 2FA',
     delta: 'Protected',
     icon: ShieldCheck,
+    image: '/images/arc-risk.svg',
     tint: 'from-teal-500/20 to-zinc-900/90',
     accent: 'text-teal-300',
     pill: null,
@@ -226,6 +232,7 @@ const ARC_CARDS = [
     tag: 'Screenshot Import',
     delta: 'Instant',
     icon: Bot,
+    image: '/images/arc-copilot.jpg',
     tint: 'from-rose-500/15 to-zinc-900/90',
     accent: 'text-rose-300',
     pill: { text: '@ai.copilot', cls: 'bg-amber-300 text-black rotate-3 -bottom-3 right-3' },
@@ -302,29 +309,45 @@ export function ScrollFanArcStage({
                 }}
                 className={`absolute w-[156px] sm:w-[204px] h-[220px] sm:h-[264px] rounded-2xl bg-gradient-to-b ${card.tint} backdrop-blur-xl border border-white/[0.15] hover:border-white/[0.35] p-4 sm:p-5 flex flex-col justify-between text-left transition-transform duration-200 ease-out will-change-transform cursor-pointer`}
               >
+                <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none select-none">
+                  <img
+                    src={card.image}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-full h-full object-cover object-center opacity-70"
+                  />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(8,8,12,0.52) 0%, rgba(8,8,12,0.34) 45%, rgba(8,8,12,0.82) 100%)',
+                    }}
+                  />
+                </div>
+
                 {card.pill && (
                   <span
-                    className={`absolute px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold shadow-lg ${card.pill.cls}`}
+                    className={`absolute z-20 px-2 py-0.5 rounded-full font-mono text-[10px] font-semibold shadow-lg ${card.pill.cls}`}
                   >
                     {card.pill.text}
                   </span>
                 )}
 
-                <div className="flex items-center justify-between">
+                <div className="relative z-10 flex items-center justify-between">
                   <span className="text-[10px] font-mono text-zinc-400">{card.id}</span>
                   <div className="w-8 h-8 rounded-xl bg-white/[0.08] border border-white/[0.12] flex items-center justify-center">
                     <Icon className={`w-4 h-4 ${card.accent}`} />
                   </div>
                 </div>
 
-                <div className="space-y-1">
+                <div className="relative z-10 space-y-1">
                   <p className="text-[10px] sm:text-[11px] font-mono text-zinc-300/80">{card.tag}</p>
                   <p className="text-base sm:text-xl font-mono font-semibold text-[#F5F2EB] tracking-tight tabular-nums">
                     {card.metric}
                   </p>
                 </div>
 
-                <div className="pt-2.5 border-t border-white/[0.1] flex items-center justify-between gap-1.5">
+                <div className="relative z-10 pt-2.5 border-t border-white/[0.1] flex items-center justify-between gap-1.5">
                   <span className="text-[11px] sm:text-xs font-medium text-zinc-100 truncate">
                     {card.title}
                   </span>
