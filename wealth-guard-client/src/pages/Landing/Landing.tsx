@@ -22,6 +22,8 @@ import {
   ShieldCheck,
   PieChart,
   FileSpreadsheet,
+  Menu,
+  X,
 } from 'lucide-react'
 
 type PreviewTab = 'dashboard' | 'accounts' | 'portfolio' | 'ai'
@@ -91,6 +93,7 @@ const CHROMATIC_MODULES = [
 
 export function Landing() {
   const [activeTab, setActiveTab] = useState<PreviewTab>('dashboard')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [heroVideoReady, setHeroVideoReady] = useState(false)
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
   const starCanvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -143,7 +146,7 @@ export function Landing() {
   }, [])
 
   return (
-    <div className="relative min-h-screen bg-[#0f1011] text-white selection:bg-[#847dff]/30 selection:text-white">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#0f1011] text-white selection:bg-[#847dff]/30 selection:text-white">
       <ScrollProgressLine />
 
       {/* Sticky Glassmorphic Origin-Style Navigation */}
@@ -175,22 +178,64 @@ export function Landing() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <Link
               to="/login"
-              className="text-sm text-[#9f9fa0] hover:text-white transition-colors duration-200"
+              className="hidden sm:inline-block text-sm text-[#9f9fa0] hover:text-white transition-colors duration-200"
             >
               Log In
             </Link>
             <Link
               to="/register"
-              className="inline-flex items-center gap-2 bg-white text-black hover:bg-[#f5f5f7] rounded-[8px] px-[18px] py-[10px] text-sm font-normal transition-colors duration-200"
+              className="inline-flex items-center gap-1.5 sm:gap-2 bg-white text-black hover:bg-[#f5f5f7] rounded-[8px] px-3 py-2 sm:px-[18px] sm:py-[10px] text-xs sm:text-sm font-medium sm:font-normal transition-colors duration-200 shrink-0"
             >
               <span>Get Started</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="md:hidden w-9 h-9 rounded-[8px] bg-white/[0.08] border border-white/[0.15] flex items-center justify-center text-white"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-white/[0.08] bg-[#0f1011]/95 backdrop-blur-xl px-4 py-3 space-y-2">
+            {[
+              { label: 'PRODUCTS', href: '#modules' },
+              { label: 'PREVIEW', href: '#showcase-preview' },
+              { label: 'ECOSYSTEM', href: '#ecosystem' },
+            ].map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2 rounded-lg bg-white/[0.05] font-mono text-xs uppercase tracking-[0.08em] text-white"
+              >
+                {item.label}
+              </a>
+            ))}
+            <div className="flex items-center gap-2 pt-1">
+              <Link
+                to="/privacy"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex-1 text-center px-3 py-2 rounded-lg border border-white/20 font-mono text-xs uppercase tracking-[0.08em] text-white"
+              >
+                PRIVACY
+              </Link>
+              <Link
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex-1 text-center px-3 py-2 rounded-lg border border-white/20 text-xs font-medium text-white"
+              >
+                Log In
+              </Link>
+            </div>
+          </div>
+        )}
       </header>
 
       <main id="main-content">
@@ -231,12 +276,12 @@ export function Landing() {
 
           <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 sm:pt-24 sm:pb-12 text-center space-y-6">
             {/* Promo Eyebrow Badge */}
-            <div className="inline-flex items-center px-8 py-2.5 rounded-full bg-white/[0.08] border border-[#9312ff]/40 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#f7f7f8] backdrop-blur-md">
+            <div className="inline-flex items-center px-4 sm:px-8 py-2 sm:py-2.5 rounded-full bg-white/[0.08] border border-[#9312ff]/40 font-mono text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#f7f7f8] backdrop-blur-md">
               FREE FOREVER · ZERO HIDDEN FEES · PRIVATE WEALTH OS
             </div>
 
             {/* Oversized Serif Display Headline */}
-            <h1 className="font-display-serif font-light text-5xl sm:text-7xl lg:text-[92px] leading-[0.94] tracking-tight text-[#f7f7f8] max-w-4xl mx-auto">
+            <h1 className="font-display-serif font-light text-[40px] sm:text-7xl lg:text-[92px] leading-[0.96] sm:leading-[0.94] tracking-tight text-[#f7f7f8] max-w-4xl mx-auto">
               <em
                 className="italic font-normal bg-clip-text text-transparent"
                 style={{
@@ -641,7 +686,7 @@ export function Landing() {
                   </p>
                 </div>
 
-                <div className="relative z-10 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3">
                   {[
                     { id: 'angelone', name: 'Angel One' },
                     { id: 'zerodha', name: 'Zerodha' },

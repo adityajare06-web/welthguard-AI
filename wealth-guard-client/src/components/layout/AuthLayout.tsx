@@ -111,23 +111,33 @@ export function AuthLayout() {
       </section>
 
       {/* Right Column — Auth Form */}
-      <section className="flex-1 flex flex-col items-center justify-center py-12 lg:py-6 px-4 sm:px-12 lg:px-16 xl:px-24 overflow-y-auto">
+      <section className="flex-1 flex flex-col items-center justify-start sm:justify-center py-4 sm:py-12 lg:py-6 px-3 sm:px-12 lg:px-16 xl:px-24 overflow-y-auto">
         <motion.div
           key={pathname}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
-          className="w-full max-w-xl space-y-8 lg:space-y-6 sm:space-y-10"
+          className="w-full max-w-xl space-y-6 lg:space-y-6 sm:space-y-10 pb-8 lg:pb-0"
         >
-          {/* Mobile Brand Header */}
-          <div className="lg:hidden flex justify-center">
-            <Link
-              to="/"
-              aria-label="Back to WealthGuard Home"
-              className="inline-flex items-center"
+          {/* Mobile Video Hero Banner */}
+          <div className="lg:hidden relative h-36 sm:h-44 rounded-2xl overflow-hidden shadow-xl flex flex-col justify-end p-4">
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="absolute inset-0 w-full h-full object-cover"
             >
-              <BrandLogo size="sm" badge="Private" />
-            </Link>
+              <source src={AUTH_HERO_VIDEO_URL} type="video/mp4" />
+            </video>
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <Link to="/" aria-label="Back to WealthGuard Home" className="inline-flex items-center">
+                <BrandLogo size="sm" badge="Private" />
+              </Link>
+              <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-white/90 border border-white/15">
+                {isRegister ? 'Create Vault' : 'Vault Sign In'}
+              </span>
+            </div>
           </div>
 
           <Outlet />

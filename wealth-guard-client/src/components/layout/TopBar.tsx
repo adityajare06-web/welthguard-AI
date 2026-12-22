@@ -84,7 +84,7 @@ export function TopBar({
   return (
     <header className="w-full space-y-2.5 pb-3 border-b border-white/[0.06] [.light_&]:border-neutral-200">
       {/* BoardUI Breadcrumb Trail */}
-      <div className="flex items-center gap-1.5 text-xs text-zinc-400 [.light_&]:text-neutral-500 px-0.5">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-400 [.light_&]:text-neutral-500 px-0.5 min-w-0">
         <Link to="/dashboard" className="inline-flex items-center gap-1.5 hover:text-white [.light_&]:hover:text-neutral-950 transition-colors">
           <BrandLogo size="xs" showWordmark={false} />
           <span>WealthGuard</span>
@@ -148,7 +148,7 @@ export function TopBar({
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-[#18181B] [.light_&]:bg-white rounded-2xl shadow-2xl border border-white/[0.1] [.light_&]:border-neutral-200 p-4 z-50">
+              <div className="absolute right-[-44px] sm:right-0 mt-2 w-[calc(100vw-24px)] max-w-[320px] bg-[#18181B] [.light_&]:bg-white rounded-2xl shadow-2xl border border-white/[0.1] [.light_&]:border-neutral-200 p-4 z-50">
                 <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] [.light_&]:border-neutral-200">
                   <h4 className="font-medium text-xs text-white [.light_&]:text-neutral-950 flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-emerald-500" /> Security Activity
@@ -179,11 +179,12 @@ export function TopBar({
 
           {/* Primary Blue CTA (BoardUI style) */}
           <Link
-            to={location.pathname === '/accounts' ? '/transactions' : '/transactions'}
-            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium shadow-xs transition-colors"
+            to="/transactions"
+            className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-[10px] bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium shadow-xs transition-colors shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add transaction</span>
+            <span className="hidden sm:inline">Add transaction</span>
+            <span className="sm:hidden">Add</span>
           </Link>
 
           {/* Profile Menu Pill */}

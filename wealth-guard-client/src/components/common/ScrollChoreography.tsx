@@ -247,6 +247,15 @@ export function ScrollFanArcStage({
   const stageRef = useRef<HTMLDivElement>(null)
   const [fold, setFold] = useState(0)
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  )
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 640)
+    window.addEventListener('resize', onResize, { passive: true })
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   useEffect(() => {
     if (prefersReducedMotion()) return
@@ -272,13 +281,13 @@ export function ScrollFanArcStage({
   }, [])
 
   return (
-    <div ref={stageRef} className="relative h-[470px] sm:h-[540px] -mt-2 mb-4">
-      <div className="sticky top-20 h-[340px] sm:h-[380px] flex items-center justify-center scene-3d overflow-visible">
+    <div ref={stageRef} className="relative h-[380px] sm:h-[540px] -mt-2 mb-4 overflow-x-clip">
+      <div className="sticky top-20 h-[310px] sm:h-[380px] flex items-center justify-center scene-3d overflow-visible">
         <div className="relative w-full max-w-5xl h-full flex items-center justify-center preserve-3d">
           {ARC_CARDS.map((card, i) => {
             const offset = i - 3 // -3, -2, -1, 0, 1, 2, 3
             const spread = 1 - fold * 0.82
-            const stepX = typeof window !== 'undefined' && window.innerWidth < 640 ? 32 : 108
+            const stepX = isMobile ? 24 : 108
             const tx = offset * stepX * spread
             const arcDrop = offset * offset * 8.5 * (1 - fold * 0.65)
             const cascadeY = fold * (offset + 3) * 8

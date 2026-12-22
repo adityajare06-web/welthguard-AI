@@ -25,7 +25,7 @@ export function FloatingToolbar({ resolvedTheme, onToggleTheme }: FloatingToolba
   ]
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 px-2 py-1.5 rounded-full bg-[#11141B]/90 backdrop-blur-xl border border-white/[0.12] shadow-2xl">
+    <div className="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-20px)] overflow-x-auto flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1.5 rounded-full bg-[#11141B]/90 backdrop-blur-xl border border-white/[0.12] shadow-2xl">
       {items.map((item) => {
         const Icon = item.icon
         const active = location.pathname === item.href

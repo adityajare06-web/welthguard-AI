@@ -154,8 +154,8 @@ export function Dashboard() {
       </div>
 
       {/* BoardUI 4-Card KPI Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 scene-3d">
-        <TiltCard className="p-4 flex flex-col justify-between gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 scene-3d">
+        <TiltCard className="p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 sm:gap-3">
           <div className="w-9 h-9 rounded-xl bg-[#262629] [.light_&]:bg-white shadow-xs flex items-center justify-center">
             <Wallet className="w-4 h-4 text-zinc-100 [.light_&]:text-neutral-800" />
           </div>
@@ -164,7 +164,7 @@ export function Dashboard() {
               Total balance
             </p>
             <div className="flex flex-wrap items-baseline gap-2">
-              <p className="text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
+              <p className="text-xl sm:text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
                 ₹{netWorthVal.toLocaleString('en-IN')}
               </p>
               <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-lime-500/15 text-lime-400 [.light_&]:bg-lime-100 [.light_&]:text-lime-700">
@@ -183,7 +183,7 @@ export function Dashboard() {
               Income
             </p>
             <div className="flex flex-wrap items-baseline gap-2">
-              <p className="text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
+              <p className="text-xl sm:text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
                 ₹{totalIncome.toLocaleString('en-IN')}
               </p>
               <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-lime-500/15 text-lime-400 [.light_&]:bg-lime-100 [.light_&]:text-lime-700">
@@ -202,7 +202,7 @@ export function Dashboard() {
               Expenses
             </p>
             <div className="flex flex-wrap items-baseline gap-2">
-              <p className="text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
+              <p className="text-xl sm:text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
                 ₹{totalExpense.toLocaleString('en-IN')}
               </p>
               <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-rose-500/15 text-rose-400 [.light_&]:bg-rose-100 [.light_&]:text-rose-700">
@@ -225,7 +225,7 @@ export function Dashboard() {
               {portfolioValue > 0 ? 'Invested' : 'Savings rate'}
             </p>
             <div className="flex flex-wrap items-baseline gap-2">
-              <p className="text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
+              <p className="text-xl sm:text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
                 {portfolioValue > 0
                   ? `₹${portfolioValue.toLocaleString('en-IN')}`
                   : `${savingsRate}%`}
