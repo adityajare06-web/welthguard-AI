@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
 import { OAuthButtons } from '@components/auth/OAuthButtons'
-import { AlertCircle, Eye, EyeOff, ArrowRight } from 'lucide-react'
+import { AlertCircle, Eye, EyeOff } from 'lucide-react'
 
 export function Login() {
   const [email, setEmail] = useState('')
@@ -36,51 +36,54 @@ export function Login() {
   }
 
   return (
-    <div className="w-full">
-      <div className="mb-8">
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#9f9fa0] mb-2">
-          VAULT ACCESS
-        </p>
-        <h2 className="font-display-serif font-light text-3xl sm:text-4xl leading-[0.95] text-white">
-          <em className="italic">Sign in</em> to your account
-        </h2>
-        <p className="text-sm font-light text-[#9f9fa0] mt-2">
-          Enter your credentials to access your private wealth gallery.
+    <div className="w-full space-y-6">
+      <div className="space-y-1.5">
+        <h2 className="text-3xl font-medium tracking-tight text-white">Sign In to Vault</h2>
+        <p className="text-white/40 text-sm">
+          Enter your credentials to access your private wealth space.
         </p>
       </div>
 
       {errorMsg && (
-        <div className="mb-5 p-3.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 text-sm flex items-start gap-2.5">
+        <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-sm flex items-start gap-2.5">
           <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      <form onSubmit={handleLogin} className="space-y-4">
-        <div>
-          <label htmlFor="login-email" className="block text-xs font-medium text-zinc-300 mb-1.5">
-            Email address
-          </label>
-          <input
-            id="login-email"
-            className="input"
-            type="email"
-            placeholder="name@company.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            required
-          />
-        </div>
+      <OAuthButtons disabled={loading} />
 
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="login-password" className="block text-xs font-medium text-zinc-300">
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-white/10" />
+        </div>
+        <div className="relative flex justify-center">
+          <span className="bg-black px-4 text-xs font-medium text-white/40 uppercase tracking-widest">
+            Or
+          </span>
+        </div>
+      </div>
+
+      <form onSubmit={handleLogin} className="space-y-4">
+        <InputGroup
+          id="login-email"
+          label="Email"
+          placeholder="name@company.com"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          autoComplete="email"
+          required
+        />
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="login-password" className="block text-sm font-medium text-white">
               Password
             </label>
             <Link
               to="/forgot-password"
-              className="text-xs text-zinc-400 hover:text-zinc-200 transition-colors"
+              className="text-xs text-white/40 hover:text-white transition-colors"
             >
               Forgot password?
             </Link>
@@ -88,7 +91,7 @@ export function Login() {
           <div className="relative">
             <input
               id="login-password"
-              className="input pr-10"
+              className="w-full bg-brand-gray border-none rounded-xl h-11 px-4 pr-11 text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-white/20"
               type={showPassword ? 'text' : 'password'}
               placeholder="Enter your password"
               value={password}
@@ -99,7 +102,7 @@ export function Login() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition-colors"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -108,53 +111,69 @@ export function Login() {
         </div>
 
         {mfaVisible && (
-          <div>
-            <label htmlFor="login-mfa" className="block text-xs font-medium text-zinc-300 mb-1.5">
-              Authenticator code
-            </label>
-            <input
-              id="login-mfa"
-              className="input font-mono tracking-widest"
-              type="text"
-              inputMode="numeric"
-              placeholder="000000"
-              value={mfaToken}
-              onChange={(e) => setMfaToken(e.target.value)}
-            />
-          </div>
+          <InputGroup
+            id="login-mfa"
+            label="Authenticator code"
+            placeholder="000000"
+            type="text"
+            value={mfaToken}
+            onChange={setMfaToken}
+          />
         )}
 
         <button
           type="submit"
-          className="btn-primary w-full py-2.5 mt-2"
           disabled={loading}
+          className="w-full h-14 bg-white text-black font-semibold rounded-xl hover:bg-white/90 active:scale-[0.98] transition-all mt-4 disabled:opacity-50"
         >
-          <span>{loading ? 'Signing in...' : 'Sign in'}</span>
-          {!loading && <ArrowRight className="w-4 h-4" />}
+          {loading ? 'Signing in...' : 'Sign In'}
         </button>
       </form>
 
-      <div className="relative my-6">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-white/[0.08]" />
-        </div>
-        <div className="relative flex justify-center text-xs">
-          <span className="bg-[#17181a] px-3 font-mono text-[10px] uppercase tracking-widest text-[#9f9fa0]">
-            or
-          </span>
-        </div>
-      </div>
-
-      <div className="space-y-2.5">
-        <OAuthButtons disabled={loading} />
-      </div>
-
-      <p className="mt-6 text-center text-sm text-zinc-400">
-        Don&apos;t have an account?{' '}
+      <p className="text-center text-sm text-white/40">
+        New to WealthGuard?{' '}
         <Link to="/register" className="text-white hover:underline font-medium">
           Create account
         </Link>
       </p>
+    </div>
+  )
+}
+
+function InputGroup({
+  id,
+  label,
+  placeholder,
+  type = 'text',
+  value,
+  onChange,
+  autoComplete,
+  required = false,
+}: {
+  id: string
+  label: string
+  placeholder: string
+  type?: string
+  value: string
+  onChange: (val: string) => void
+  autoComplete?: string
+  required?: boolean
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium text-white">
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete={autoComplete}
+        required={required}
+        className="w-full bg-brand-gray border-none rounded-xl h-11 px-4 text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-white/20"
+      />
     </div>
   )
 }

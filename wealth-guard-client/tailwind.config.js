@@ -8,6 +8,7 @@ export default {
   theme: {
     extend: {
       colors: {
+        'brand-gray': '#1A1A1A',
         darkBg: '#0A0C10',
         cardBg: '#11141B',
         inputBg: '#0D1016',
