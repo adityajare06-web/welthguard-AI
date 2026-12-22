@@ -19,6 +19,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react'
 import { getUserAvatar, onAvatarChange } from '@utils/avatar'
+import { BrandLogo } from '@components/common/BrandLogo'
 
 interface SidebarNavProps {
   user: any
@@ -309,9 +310,7 @@ export function SidebarNav({
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-blue-600 text-white font-semibold text-xs flex items-center justify-center shrink-0">
-              WG
-            </span>
+            <BrandLogo size="sm" showWordmark={false} />
             {!isCollapsed && (
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-white [.light_&]:text-neutral-950 truncate">
