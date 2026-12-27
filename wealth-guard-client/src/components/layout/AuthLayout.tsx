@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { useAuth } from '@context/AuthContext'
 import { BrandLogo } from '@components/common/BrandLogo'
 import { EarthSceneCanvas } from '@components/common/EarthSceneCanvas'
-import { Lock, ShieldCheck } from 'lucide-react'
+import { Lock, ShieldCheck, LineChart, FileSpreadsheet, Bot } from 'lucide-react'
 
 const heroContainerVariants = {
   hidden: { opacity: 0 },
@@ -34,17 +34,26 @@ export function AuthLayout() {
     return <Navigate to="/dashboard" replace />
   }
 
-  const steps = isRegister
-    ? [
-        { number: 1, text: 'Register your private vault', active: true },
-        { number: 2, text: 'Connect banks, PDFs & Demat', active: false },
-        { number: 3, text: 'Launch AI wealth copilot', active: false },
-      ]
-    : [
-        { number: 1, text: 'Verify your credentials', active: true },
-        { number: 2, text: 'Unlock AES-256-GCM vault', active: false },
-        { number: 3, text: 'Resume live telemetry', active: false },
-      ]
+  const highlights = [
+    {
+      icon: LineChart,
+      title: 'Angel One & Broker Sync',
+      desc: 'Live NSE Demat holdings, mutual funds & SIP tracking',
+      featured: true,
+    },
+    {
+      icon: FileSpreadsheet,
+      title: 'Bank PDF & UPI Auto-Import',
+      desc: 'Parse Slice, HDFC, SBI & ICICI credits and expenses',
+      featured: false,
+    },
+    {
+      icon: Bot,
+      title: 'AI Wealth Copilot',
+      desc: 'Cashflow Sankey telemetry & screenshot portfolio OCR',
+      featured: false,
+    },
+  ]
 
   return (
     <main
@@ -112,14 +121,35 @@ export function AuthLayout() {
           </motion.div>
 
           <motion.div variants={heroItemVariants} className="space-y-2.5">
-            {steps.map((step) => (
-              <StepItem
-                key={step.number}
-                number={step.number}
-                text={step.text}
-                active={step.active}
-              />
-            ))}
+            {highlights.map((item) => {
+              const Icon = item.icon
+              return (
+                <div
+                  key={item.title}
+                  className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl backdrop-blur-md transition-colors ${
+                    item.featured
+                      ? 'bg-[rgba(93,240,168,0.12)] border border-[rgba(93,240,168,0.35)] text-[#f3f6ff]'
+                      : 'bg-[rgba(12,18,38,0.55)] border border-[rgba(150,175,230,0.12)] text-[#9aa6c4]'
+                  }`}
+                >
+                  <span
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      item.featured
+                        ? 'bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018]'
+                        : 'bg-white/[0.06] border border-white/[0.08] text-[#5df0a8]'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#f3f6ff] leading-tight">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-[#9aa6c4] truncate mt-0.5">{item.desc}</p>
+                  </div>
+                </div>
+              )
+            })}
           </motion.div>
         </motion.div>
 
@@ -166,36 +196,5 @@ export function AuthLayout() {
         </motion.div>
       </section>
     </main>
-  )
-}
-
-function StepItem({
-  number,
-  text,
-  active = false,
-}: {
-  number: number
-  text: string
-  active?: boolean
-}) {
-  return (
-    <div
-      className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl backdrop-blur-md transition-colors ${
-        active
-          ? 'bg-[rgba(93,240,168,0.12)] border border-[rgba(93,240,168,0.35)] text-[#f3f6ff]'
-          : 'bg-[rgba(12,18,38,0.55)] border border-[rgba(150,175,230,0.12)] text-[#9aa6c4]'
-      }`}
-    >
-      <span
-        className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
-          active
-            ? 'bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018]'
-            : 'bg-white/[0.08] text-[#6b7796]'
-        }`}
-      >
-        {number}
-      </span>
-      <span className="text-sm font-medium">{text}</span>
-    </div>
   )
 }
