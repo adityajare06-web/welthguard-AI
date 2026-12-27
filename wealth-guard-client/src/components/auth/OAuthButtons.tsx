@@ -18,7 +18,7 @@ export function SocialButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="h-12 bg-black border border-white/10 rounded-xl hover:bg-white/5 text-white text-sm font-medium flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50"
+      className="h-11 rounded-full bg-white/[0.04] border border-[rgba(150,175,230,0.22)] hover:bg-white/[0.09] hover:-translate-y-0.5 text-[#f3f6ff] text-sm font-semibold flex items-center justify-center gap-2.5 backdrop-blur-md transition-all disabled:opacity-50"
     >
       {icon}
       <span>{label}</span>
@@ -32,15 +32,15 @@ export function OAuthButtons({ disabled = false }: { disabled?: boolean }) {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-2 gap-3">
       <SocialButton
-        icon={<Chrome className="w-4 h-4 text-white" />}
+        icon={<Chrome className="w-4 h-4 text-[#5df0a8]" />}
         label="Google"
         disabled={disabled}
         onClick={() => startOAuth('google')}
       />
       <SocialButton
-        icon={<Github className="w-4 h-4 text-white" />}
+        icon={<Github className="w-4 h-4 text-[#f3f6ff]" />}
         label="GitHub"
         disabled={disabled}
         onClick={() => startOAuth('github')}

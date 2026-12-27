@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@context/AuthContext'
 import { OAuthButtons } from '@components/auth/OAuthButtons'
-import { AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { AlertCircle, Eye, EyeOff, ArrowRight } from 'lucide-react'
 
 export function Register() {
   const [firstName, setFirstName] = useState('')
@@ -48,16 +48,21 @@ export function Register() {
   }
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-5">
       <div className="space-y-1.5">
-        <h2 className="text-3xl font-medium tracking-tight text-white">Create New Profile</h2>
-        <p className="text-white/40 text-sm">
-          Input your basic details to begin the journey.
+        <span className="inline-block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#5df0a8]">
+          Start Free Right Now
+        </span>
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#f3f6ff]">
+          Create your vault
+        </h2>
+        <p className="text-[#9aa6c4] text-sm">
+          Input your details to launch your encrypted wealth command center.
         </p>
       </div>
 
       {errorMsg && (
-        <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-sm flex items-start gap-2.5">
+        <div className="p-3.5 rounded-xl border border-rose-500/35 bg-rose-500/10 text-rose-300 text-sm flex items-start gap-2.5">
           <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
           <span>{errorMsg}</span>
         </div>
@@ -67,17 +72,17 @@ export function Register() {
 
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-white/10" />
+          <div className="w-full border-t border-[rgba(150,175,230,0.14)]" />
         </div>
         <div className="relative flex justify-center">
-          <span className="bg-black px-4 text-xs font-medium text-white/40 uppercase tracking-widest">
-            Or
+          <span className="bg-[#0e152c] px-3 text-[11px] font-semibold text-[#6b7796] uppercase tracking-widest rounded-full">
+            Or register with email
           </span>
         </div>
       </div>
 
       <form onSubmit={handleRegister} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <InputGroup
             id="register-first-name"
             label="First Name"
@@ -112,13 +117,13 @@ export function Register() {
         />
 
         <div className="space-y-1.5">
-          <label htmlFor="register-password" className="block text-sm font-medium text-white">
+          <label htmlFor="register-password" className="block text-sm font-medium text-[#f3f6ff]">
             Password
           </label>
           <div className="relative">
             <input
               id="register-password"
-              className="w-full bg-brand-gray border-none rounded-xl h-11 px-4 pr-11 text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-white/20"
+              className="w-full bg-[#04060f]/75 border border-[rgba(150,175,230,0.22)] rounded-xl h-11 px-4 pr-11 text-[#f3f6ff] placeholder:text-[#6b7796] focus:outline-none focus:border-[#5df0a8] focus:ring-2 focus:ring-[#5df0a8]/20 transition-all"
               type={showPassword ? 'text' : 'password'}
               placeholder="Minimum 8 symbols"
               value={password}
@@ -130,30 +135,30 @@ export function Register() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition-colors"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6b7796] hover:text-[#f3f6ff] transition-colors"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          <p className="text-xs text-white/40">Requires at least 8 symbols.</p>
+          <p className="text-xs text-[#6b7796]">Requires at least 8 symbols.</p>
         </div>
 
-        <label className="flex items-start gap-2.5 text-xs text-white/50 cursor-pointer pt-1">
+        <label className="flex items-start gap-2.5 text-xs text-[#9aa6c4] cursor-pointer pt-1">
           <input
             type="checkbox"
             checked={ageAccepted}
             onChange={(e) => setAgeAccepted(e.target.checked)}
-            className="mt-0.5 rounded border-white/25 bg-transparent"
+            className="mt-0.5 rounded border-[rgba(150,175,230,0.3)] bg-transparent accent-[#5df0a8]"
             required
           />
           <span className="leading-relaxed">
             I confirm I am at least 18 years old and agree to the{' '}
-            <Link to="/terms" className="text-white underline hover:text-white/80">
+            <Link to="/terms" className="text-[#5df0a8] underline hover:text-[#2fd38a]">
               Terms &amp; Conditions
             </Link>{' '}
             and{' '}
-            <Link to="/privacy" className="text-white underline hover:text-white/80">
+            <Link to="/privacy" className="text-[#5df0a8] underline hover:text-[#2fd38a]">
               Privacy Policy
             </Link>
             .
@@ -163,15 +168,16 @@ export function Register() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full h-14 bg-white text-black font-semibold rounded-xl hover:bg-white/90 active:scale-[0.98] transition-all mt-4 disabled:opacity-50"
+          className="w-full h-12 rounded-full bg-gradient-to-b from-[#5df0a8] to-[#2fd38a] text-[#032018] font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_10px_30px_-8px_rgba(93,240,168,0.55)] hover:-translate-y-0.5 hover:shadow-[0_16px_38px_-8px_rgba(93,240,168,0.7)] active:scale-[0.98] transition-all mt-2 disabled:opacity-50"
         >
-          {loading ? 'Creating account...' : 'Create Account'}
+          <span>{loading ? 'Creating account...' : 'Create Account'}</span>
+          {!loading && <ArrowRight className="w-4 h-4" />}
         </button>
       </form>
 
-      <p className="text-center text-sm text-white/40">
-        Member of the team?{' '}
-        <Link to="/login" className="text-white hover:underline font-medium">
+      <p className="text-center text-sm text-[#9aa6c4]">
+        Already have a vault?{' '}
+        <Link to="/login" className="text-[#5df0a8] hover:underline font-semibold">
           Log in
         </Link>
       </p>
@@ -200,7 +206,7 @@ function InputGroup({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-white">
+      <label htmlFor={id} className="block text-sm font-medium text-[#f3f6ff]">
         {label}
       </label>
       <input
@@ -211,7 +217,7 @@ function InputGroup({
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
         required={required}
-        className="w-full bg-brand-gray border-none rounded-xl h-11 px-4 text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-white/20"
+        className="w-full bg-[#04060f]/75 border border-[rgba(150,175,230,0.22)] rounded-xl h-11 px-4 text-[#f3f6ff] placeholder:text-[#6b7796] focus:outline-none focus:border-[#5df0a8] focus:ring-2 focus:ring-[#5df0a8]/20 transition-all"
       />
     </div>
   )
