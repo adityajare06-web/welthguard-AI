@@ -101,27 +101,32 @@ export function Portfolio() {
   return (
     <div className="space-y-6">
       <ParticleLayer />
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-white">Portfolio</h2>
-        <p className="text-sm text-zinc-400 mt-0.5">
+      <div className="card card-glow p-5">
+        <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-sky-400">
+          Equities, Mutual Funds &amp; Live LTP
+        </p>
+        <h2 className="text-2xl font-semibold tracking-tight text-white [.light_&]:text-neutral-950 mt-1">
+          Portfolio
+        </h2>
+        <p className="text-sm text-zinc-400 [.light_&]:text-neutral-500 mt-0.5">
           Track equity, mutual fund, and digital asset holdings in real time.
         </p>
       </div>
 
       {/* Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="card p-5 space-y-1.5">
+        <div className="card card-glow p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs font-medium text-zinc-400">
             <span>Current Value</span>
             <TrendingUp className="w-4 h-4 text-zinc-500" />
           </div>
           <p className="stat-value text-white">₹{totalValue.toLocaleString('en-IN')}</p>
         </div>
-        <div className="card p-5 space-y-1.5">
+        <div className="card card-glow p-5 space-y-1.5">
           <span className="text-xs font-medium text-zinc-400">Total Invested</span>
           <p className="stat-value text-zinc-200">₹{totalInvested.toLocaleString('en-IN')}</p>
         </div>
-        <div className="card p-5 space-y-1.5">
+        <div className="card card-glow p-5 space-y-1.5">
           <span className="text-xs font-medium text-zinc-400">Unrealized P&amp;L</span>
           <p className={`stat-value ${totalPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
             {totalPnl >= 0 ? '+' : '-'}₹{Math.abs(totalPnl).toLocaleString('en-IN')}

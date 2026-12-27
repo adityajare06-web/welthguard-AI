@@ -190,9 +190,14 @@ export function NetWorth() {
   return (
     <div className="space-y-6">
       <ParticleLayer />
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-white">Net Worth</h2>
-        <p className="text-sm text-zinc-400 mt-0.5">
+      <div className="card card-glow p-5">
+        <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-sky-400">
+          Consolidated Balance Sheet
+        </p>
+        <h2 className="text-2xl font-semibold tracking-tight text-white [.light_&]:text-neutral-950 mt-1">
+          Net Worth
+        </h2>
+        <p className="text-sm text-zinc-400 [.light_&]:text-neutral-500 mt-0.5">
           Track real estate, digital assets, and liabilities in one balance sheet.
         </p>
       </div>

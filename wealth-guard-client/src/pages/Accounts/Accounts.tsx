@@ -324,35 +324,35 @@ export function Accounts() {
     <div className="space-y-6">
       <ParticleLayer />
 
-      <div>
-        <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400">
+      <div className="card card-glow p-5">
+        <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-sky-400">
           Connected Accounts &amp; Auto-Sync
         </p>
-        <h2 className="text-2xl font-semibold tracking-tight text-white mt-1">
+        <h2 className="text-2xl font-semibold tracking-tight text-white [.light_&]:text-neutral-950 mt-1">
           Accounts Hub
         </h2>
-        <p className="text-sm text-zinc-400 mt-0.5">
+        <p className="text-sm text-zinc-400 [.light_&]:text-neutral-500 mt-0.5">
           Link Salary, Savings, Indian Demat brokers, and Crypto wallets to auto-import transactions, salary, and holdings.
         </p>
       </div>
 
       {/* Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 scene-3d">
-        <TiltCard className="p-5 space-y-1">
+        <TiltCard className="card-glow p-5 space-y-1">
           <p className="text-xs text-zinc-400">Total Linked Capital</p>
           <p className="text-2xl font-mono font-semibold text-white tabular-nums">
             ₹{totalBalance.toLocaleString('en-IN')}
           </p>
           <p className="text-[11px] text-zinc-500">{accountList.length} connected accounts</p>
         </TiltCard>
-        <TiltCard className="p-5 space-y-1">
+        <TiltCard className="card-glow p-5 space-y-1">
           <p className="text-xs text-zinc-400">Salary &amp; Bank Liquidity</p>
           <p className="text-2xl font-mono font-semibold text-emerald-400 tabular-nums">
             ₹{bankBalance.toLocaleString('en-IN')}
           </p>
           <p className="text-[11px] text-zinc-500">Auto-categorized bank cashflow</p>
         </TiltCard>
-        <TiltCard className="p-5 space-y-1">
+        <TiltCard className="card-glow p-5 space-y-1">
           <p className="text-xs text-zinc-400">Demat &amp; Crypto Synced</p>
           <p className="text-2xl font-mono font-semibold text-zinc-100 tabular-nums">
             ₹{investCryptoBalance.toLocaleString('en-IN')}

@@ -18,6 +18,9 @@ import {
   Wallet,
   TrendingUp,
   Percent,
+  Sparkles,
+  Landmark,
+  Plus,
 } from 'lucide-react'
 
 interface Transaction {
@@ -116,16 +119,23 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      {/* BoardUI Toolbar & Segmented Period Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
-            Good to see you, {firstName} · Live cash flow &amp; portfolio telemetry
+      {/* OLED Glass Command Strip */}
+      <div className="card card-glow p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-mono uppercase tracking-widest text-emerald-400 [.light_&]:text-emerald-700">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Live Telemetry · Synced</span>
+          </div>
+          <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white [.light_&]:text-neutral-950">
+            Welcome back, {firstName}
+          </h2>
+          <p className="text-xs text-zinc-400 [.light_&]:text-neutral-500">
+            Real-time cash flow, Indian Demat holdings, and AI wealth insights in one glass workspace.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl bg-[#1A1A1D] [.light_&]:bg-neutral-100 p-1 text-xs">
+          <div className="inline-flex rounded-xl bg-black/35 [.light_&]:bg-neutral-100 border border-white/[0.08] [.light_&]:border-neutral-200 p-1 text-xs">
             {[
               { id: 'all', label: 'All Time' },
               { id: 'month', label: 'This Month' },
@@ -136,106 +146,177 @@ export function Dashboard() {
                 key={p.id}
                 type="button"
                 onClick={() => setDatePreset(p.id as any)}
-                className={`px-3 py-1 rounded-lg transition-all ${
+                className={`px-3 py-1.5 rounded-lg transition-all ${
                   datePreset === p.id
-                    ? 'bg-[#262629] [.light_&]:bg-white text-white [.light_&]:text-neutral-950 font-medium shadow-xs'
-                    : 'text-zinc-400 [.light_&]:text-neutral-500 hover:text-zinc-200 [.light_&]:hover:text-neutral-900'
+                    ? 'bg-blue-600 text-white font-medium shadow-sm'
+                    : 'text-zinc-400 [.light_&]:text-neutral-500 hover:text-white [.light_&]:hover:text-neutral-900'
                 }`}
               >
                 {p.label}
               </button>
             ))}
           </div>
-          <Link to="/chat" className="btn-secondary text-xs h-8 px-3">
-            <MessageSquare className="w-3.5 h-3.5" />
+          <Link to="/transactions" className="btn-primary text-xs h-9 px-3.5 inline-flex items-center gap-1.5">
+            <Plus className="w-3.5 h-3.5" />
+            <span>Record Txn</span>
+          </Link>
+          <Link to="/chat" className="btn-secondary text-xs h-9 px-3.5 inline-flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-sky-400" />
             <span>Ask AI</span>
           </Link>
         </div>
       </div>
 
-      {/* BoardUI 4-Card KPI Row */}
+      {/* 4 Progress Metric Cards with Inline Area Sparklines */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 scene-3d">
-        <TiltCard className="p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 sm:gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#262629] [.light_&]:bg-white shadow-xs flex items-center justify-center">
-            <Wallet className="w-4 h-4 text-zinc-100 [.light_&]:text-neutral-800" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
-              Total balance
-            </p>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <p className="text-xl sm:text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
-                ₹{netWorthVal.toLocaleString('en-IN')}
-              </p>
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-lime-500/15 text-lime-400 [.light_&]:bg-lime-100 [.light_&]:text-lime-700">
-                {netCashFlow >= 0 ? `+${savingsRate}%` : `${savingsRate}%`}
-              </span>
-            </div>
-          </div>
-        </TiltCard>
+        {[
+          {
+            label: 'Total balance',
+            val: `₹${netWorthVal.toLocaleString('en-IN')}`,
+            badge: netCashFlow >= 0 ? `+${savingsRate}%` : `${savingsRate}%`,
+            positive: netCashFlow >= 0,
+            sub: 'Cash + Demat + Crypto',
+            stroke: '#38bdf8',
+            fillId: 'spark-balance',
+            path: 'M0 32 C22 30, 34 20, 52 22 C70 24, 84 10, 104 12 C122 14, 136 5, 160 4',
+            icon: Wallet,
+            iconColor: 'text-sky-400 [.light_&]:text-sky-600',
+          },
+          {
+            label: 'Income',
+            val: `₹${totalIncome.toLocaleString('en-IN')}`,
+            badge: 'Inflows',
+            positive: true,
+            sub: 'Salary, Dividends & Credits',
+            stroke: '#10b981',
+            fillId: 'spark-income',
+            path: 'M0 34 C24 28, 42 26, 62 18 C82 10, 96 16, 118 9 C136 4, 148 7, 160 3',
+            icon: ArrowUpRight,
+            iconColor: 'text-emerald-400 [.light_&]:text-emerald-600',
+          },
+          {
+            label: 'Expenses',
+            val: `₹${totalExpense.toLocaleString('en-IN')}`,
+            badge: 'Outflows',
+            positive: false,
+            sub: 'UPI, Cards & Bills',
+            stroke: '#f43f5e',
+            fillId: 'spark-expense',
+            path: 'M0 14 C22 18, 40 28, 60 22 C82 16, 98 29, 120 24 C138 20, 150 28, 160 26',
+            icon: ArrowDownRight,
+            iconColor: 'text-rose-400 [.light_&]:text-rose-600',
+          },
+          {
+            label: portfolioValue > 0 ? 'Invested' : 'Savings rate',
+            val: portfolioValue > 0 ? `₹${portfolioValue.toLocaleString('en-IN')}` : `${savingsRate}%`,
+            badge: `${savingsRate}% saved`,
+            positive: true,
+            sub: 'Equities, MFs & SIPs',
+            stroke: '#818cf8',
+            fillId: 'spark-invested',
+            path: 'M0 34 C26 31, 46 25, 68 22 C90 19, 108 11, 130 9 C144 8, 152 5, 160 2',
+            icon: portfolioValue > 0 ? TrendingUp : Percent,
+            iconColor: 'text-indigo-400 [.light_&]:text-indigo-600',
+          },
+        ].map((kpi) => {
+          const Icon = kpi.icon
+          return (
+            <TiltCard key={kpi.label} className="card-glow p-4 flex flex-col justify-between gap-3">
+              <div className="relative z-10 flex items-center justify-between">
+                <div className="w-9 h-9 rounded-xl bg-white/[0.06] [.light_&]:bg-neutral-100 border border-white/[0.08] [.light_&]:border-neutral-200 flex items-center justify-center">
+                  <Icon className={`w-4 h-4 ${kpi.iconColor}`} />
+                </div>
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                    kpi.positive
+                      ? 'bg-emerald-500/15 text-emerald-400 [.light_&]:bg-emerald-100 [.light_&]:text-emerald-700'
+                      : 'bg-rose-500/15 text-rose-400 [.light_&]:bg-rose-100 [.light_&]:text-rose-700'
+                  }`}
+                >
+                  {kpi.badge}
+                </span>
+              </div>
 
-        <TiltCard className="p-4 flex flex-col justify-between gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#262629] [.light_&]:bg-white shadow-xs flex items-center justify-center">
-            <ArrowUpRight className="w-4 h-4 text-lime-400 [.light_&]:text-lime-600" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
-              Income
-            </p>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <p className="text-xl sm:text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
-                ₹{totalIncome.toLocaleString('en-IN')}
-              </p>
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-lime-500/15 text-lime-400 [.light_&]:bg-lime-100 [.light_&]:text-lime-700">
-                Inflows
-              </span>
-            </div>
-          </div>
-        </TiltCard>
+              <div className="relative z-10 flex items-end justify-between gap-2">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
+                    {kpi.label}
+                  </p>
+                  <p className="text-xl sm:text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight truncate">
+                    {kpi.val}
+                  </p>
+                </div>
 
-        <TiltCard className="p-4 flex flex-col justify-between gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#262629] [.light_&]:bg-white shadow-xs flex items-center justify-center">
-            <ArrowDownRight className="w-4 h-4 text-rose-400 [.light_&]:text-rose-600" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
-              Expenses
-            </p>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <p className="text-xl sm:text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
-                ₹{totalExpense.toLocaleString('en-IN')}
-              </p>
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-rose-500/15 text-rose-400 [.light_&]:bg-rose-100 [.light_&]:text-rose-700">
-                Outflows
-              </span>
-            </div>
-          </div>
-        </TiltCard>
+                <svg viewBox="0 0 160 38" className="w-20 h-9 shrink-0 overflow-visible" aria-hidden="true">
+                  <defs>
+                    <linearGradient id={kpi.fillId} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={kpi.stroke} stopOpacity="0.35" />
+                      <stop offset="100%" stopColor={kpi.stroke} stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d={`${kpi.path} L160 38 L0 38 Z`} fill={`url(#${kpi.fillId})`} />
+                  <path d={kpi.path} fill="none" stroke={kpi.stroke} strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </div>
 
-        <TiltCard className="p-4 flex flex-col justify-between gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#262629] [.light_&]:bg-white shadow-xs flex items-center justify-center">
-            {portfolioValue > 0 ? (
-              <TrendingUp className="w-4 h-4 text-blue-400 [.light_&]:text-blue-600" />
-            ) : (
-              <Percent className="w-4 h-4 text-blue-400 [.light_&]:text-blue-600" />
-            )}
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">
-              {portfolioValue > 0 ? 'Invested' : 'Savings rate'}
-            </p>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <p className="text-xl sm:text-2xl font-semibold text-white [.light_&]:text-neutral-950 tabular-nums tracking-tight">
-                {portfolioValue > 0
-                  ? `₹${portfolioValue.toLocaleString('en-IN')}`
-                  : `${savingsRate}%`}
-              </p>
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-lime-500/15 text-lime-400 [.light_&]:bg-lime-100 [.light_&]:text-lime-700">
-                {savingsRate}% saved
-              </span>
+              <div className="relative z-10 pt-2.5 border-t border-white/[0.06] [.light_&]:border-neutral-200/80 flex items-center justify-between text-[11px] text-zinc-500">
+                <span className="truncate">{kpi.sub}</span>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Live</span>
+              </div>
+            </TiltCard>
+          )
+        })}
+      </div>
+
+      {/* Bento Quick-Insights Strip */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-6 card card-glow p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-sky-400 [.light_&]:text-sky-600">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>AI Wealth Copilot</span>
             </div>
+            <p className="text-sm font-medium text-white [.light_&]:text-neutral-950">
+              Ask about spending leaks, portfolio risk, or upload a Demat screenshot.
+            </p>
           </div>
-        </TiltCard>
+          <Link to="/chat" className="btn-primary text-xs px-4 py-2.5 shrink-0 inline-flex items-center gap-1.5">
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>Open Copilot</span>
+          </Link>
+        </div>
+
+        <div className="lg:col-span-3 card p-4 sm:p-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-zinc-400 [.light_&]:text-neutral-500 font-medium">Savings Velocity</span>
+            <span className="font-mono font-semibold text-emerald-400 [.light_&]:text-emerald-600">
+              {savingsRate}%
+            </span>
+          </div>
+          <div className="h-2 rounded-full bg-white/[0.06] [.light_&]:bg-neutral-200 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-blue-500 via-sky-400 to-emerald-400 transition-all duration-500"
+              style={{ width: `${Math.min(100, Math.max(4, Number(savingsRate) || 0))}%` }}
+            />
+          </div>
+          <p className="text-[11px] text-zinc-500">Target benchmark: 30%+ monthly savings</p>
+        </div>
+
+        <Link
+          to="/accounts"
+          className="lg:col-span-3 card p-4 sm:p-5 flex items-center justify-between gap-3 hover:border-sky-500/35 transition-colors"
+        >
+          <div className="space-y-1">
+            <span className="text-xs font-medium text-zinc-400 [.light_&]:text-neutral-500">Connected Hub</span>
+            <p className="text-sm font-semibold text-white [.light_&]:text-neutral-950">
+              Banks, PDF &amp; Demat
+            </p>
+            <p className="text-[11px] text-sky-400 [.light_&]:text-sky-600">Sync or import →</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
+            <Landmark className="w-5 h-5 text-sky-400" />
+          </div>
+        </Link>
       </div>
 
       {/* Cash Flow Super-Card + 5-Pill Strip + Sankey */}
