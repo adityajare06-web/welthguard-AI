@@ -202,6 +202,8 @@ export function TopBar({
                 <img
                   src={avatarUrl}
                   alt={user?.full_name || 'Profile'}
+                  loading="lazy"
+                  decoding="async"
                   className="w-6 h-6 rounded-full object-cover"
                 />
               ) : (
@@ -219,6 +221,8 @@ export function TopBar({
                     <img
                       src={avatarUrl}
                       alt={user?.full_name || 'Profile'}
+                      loading="lazy"
+                      decoding="async"
                       className="w-9 h-9 rounded-full object-cover shrink-0"
                     />
                   ) : (

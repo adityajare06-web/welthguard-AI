@@ -6,9 +6,17 @@ from pydantic import ValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import Response
 import structlog
 
+try:
+    import brotli
+except ImportError:
+    brotli = None
+
 from app.core.config import settings
+from app.core.cache import close_cache
 from app.core.database import init_db, close_db
 from app.core.exceptions import (
     WealthGuardException,
@@ -56,6 +64,7 @@ async def lifespan(app: FastAPI):
     yield
 
     logger.info("shutting_down_application")
+    await close_cache()
     await close_db()
     logger.info("database_closed")
 
@@ -82,8 +91,52 @@ def create_application() -> FastAPI:
         expose_headers=["X-Total-Count", "X-Page-Count"],
     )
 
-    # GZip Compression
+    # GZip Compression (fallback when client does not accept Brotli)
     app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+    # Brotli Compression Middleware
+    if brotli is not None:
+        class BrotliMiddleware(BaseHTTPMiddleware):
+            async def dispatch(self, request: Request, call_next):
+                response = await call_next(request)
+                accept_enc = request.headers.get("accept-encoding", "")
+                if (
+                    "br" not in accept_enc
+                    or "content-encoding" in response.headers
+                    or response.status_code < 200
+                    or response.status_code in (204, 304)
+                ):
+                    return response
+
+                content_type = response.headers.get("content-type", "")
+                if "text/event-stream" in content_type:
+                    return response
+
+                body = b""
+                async for chunk in response.body_iterator:
+                    body += chunk
+
+                if len(body) < 500:
+                    return Response(
+                        content=body,
+                        status_code=response.status_code,
+                        headers=dict(response.headers),
+                        media_type=response.media_type,
+                    )
+
+                compressed = brotli.compress(body, quality=4)
+                headers = dict(response.headers)
+                headers["content-encoding"] = "br"
+                headers["content-length"] = str(len(compressed))
+                headers["vary"] = "Accept-Encoding"
+                return Response(
+                    content=compressed,
+                    status_code=response.status_code,
+                    headers=headers,
+                    media_type=response.media_type,
+                )
+
+        app.add_middleware(BrotliMiddleware)
 
     # Security Headers Middleware
     @app.middleware("http")

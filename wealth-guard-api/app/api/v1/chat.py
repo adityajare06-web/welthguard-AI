@@ -75,9 +75,15 @@ async def _build_user_financial_context(db: AsyncSession, user: User) -> str:
         holdings = h_res.scalars().all()
         if holdings:
             total_val = sum((h.current_value or Decimal("0") for h in holdings), Decimal("0"))
+            top_holdings = holdings[:5]
+            top_asset_ids = list({h.asset_id for h in top_holdings if h.asset_id})
+            assets_by_id = {}
+            if top_asset_ids:
+                a_res = await db.execute(select(Asset).where(Asset.id.in_(top_asset_ids)))
+                assets_by_id = {a.id: a for a in a_res.scalars().all()}
             holding_strs = []
-            for h in holdings[:5]:
-                asset = await db.get(Asset, h.asset_id)
+            for h in top_holdings:
+                asset = assets_by_id.get(h.asset_id)
                 sym = asset.symbol if asset else "ASSET"
                 holding_strs.append(f"{sym}: ₹{(h.current_value or 0):,.0f}")
             lines.append(f"Portfolio ({len(holdings)} holdings, total ₹{total_val:,.0f}): " + ", ".join(holding_strs))

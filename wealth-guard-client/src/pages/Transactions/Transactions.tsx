@@ -7,7 +7,8 @@ import { HoldToConfirmButton } from '@components/common/HoldToConfirmButton'
 import { SwipeableRow } from '@components/common/SwipeableRow'
 import { useParticleBurst } from '@components/common/ParticleBurst'
 import { api } from '@services/api'
-import { AlertCircle, CheckCircle2, Plus, ArrowUpRight, ArrowDownRight, ArrowLeftRight } from 'lucide-react'
+import { useDebounce } from '@hooks/useDebounce'
+import { AlertCircle, CheckCircle2, Plus, ArrowUpRight, ArrowDownRight, ArrowLeftRight, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 
 const EXPENSE_CATEGORIES = [
   { value: 'food', label: 'Food & Dining' },
@@ -43,15 +44,18 @@ export function Transactions() {
   })
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
+  const [page, setPage] = useState(1)
+  const [searchTerm, setSearchTerm] = useState('')
+  const debouncedSearch = useDebounce(searchTerm, 300)
   const { triggerBurst, ParticleLayer } = useParticleBurst()
 
   const {
-    data: transactions,
+    data: paginatedData,
     isLoading: transactionsLoading,
     refetch: refetchTransactions,
   } = useQuery({
-    queryKey: ['transactions', user?.id],
-    queryFn: () => api.getTransactions({ user_id: user?.id }),
+    queryKey: ['transactions', user?.id, page],
+    queryFn: () => api.getTransactionsPaginated({ user_id: user?.id, page, page_size: 25 }),
     enabled: !!user,
     refetchOnWindowFocus: false,
   })
@@ -118,7 +122,20 @@ export function Transactions() {
     )
   }
 
-  const txList: any[] = Array.isArray(transactions) ? transactions : []
+  const allPageItems: any[] = Array.isArray(paginatedData?.items) ? paginatedData.items : []
+  const totalCount = Number(paginatedData?.total ?? allPageItems.length)
+  const totalPages = Math.max(1, Number(paginatedData?.total_pages ?? 1))
+
+  const txList: any[] = debouncedSearch.trim()
+    ? allPageItems.filter((t) => {
+        const q = debouncedSearch.toLowerCase()
+        return (
+          String(t.description || '').toLowerCase().includes(q) ||
+          String(t.category || '').toLowerCase().includes(q) ||
+          String(t.type || '').toLowerCase().includes(q)
+        )
+      })
+    : allPageItems
 
   const totalIncome = txList
     .filter((t) => t.type === 'income')
@@ -317,16 +334,31 @@ export function Transactions() {
             <div className="card-header flex-wrap gap-2">
               <div className="flex items-center gap-3">
                 <h3 className="text-sm font-semibold text-white">Ledger History</h3>
-                <span className="text-xs font-mono text-zinc-500">{txList.length} entries</span>
+                <span className="text-xs font-mono text-zinc-500">
+                  {totalCount} entries
+                </span>
               </div>
-              {txList.length > 0 && (
-                <HoldToConfirmButton
-                  onConfirm={() => deleteAllTransactionsMutation.mutate()}
-                  label={deleteAllTransactionsMutation.isPending ? 'Deleting...' : 'Hold to Delete All'}
-                  holdMs={900}
-                  disabled={deleteAllTransactionsMutation.isPending}
-                />
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search ledger..."
+                    aria-label="Search ledger transactions"
+                    className="input h-8 pl-8 pr-3 text-xs w-44 sm:w-52"
+                  />
+                </div>
+                {totalCount > 0 && (
+                  <HoldToConfirmButton
+                    onConfirm={() => deleteAllTransactionsMutation.mutate()}
+                    label={deleteAllTransactionsMutation.isPending ? 'Deleting...' : 'Hold to Delete All'}
+                    holdMs={900}
+                    disabled={deleteAllTransactionsMutation.isPending}
+                  />
+                )}
+              </div>
             </div>
             <div className="p-0">
               {txList.length > 0 ? (
@@ -414,6 +446,36 @@ export function Transactions() {
                       </tbody>
                     </table>
                   </div>
+
+                  {/* Pagination Footer */}
+                  {totalPages > 1 && (
+                    <div className="px-4 py-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-zinc-400">
+                      <span>
+                        Page <span className="font-mono text-white">{page}</span> of{' '}
+                        <span className="font-mono text-white">{totalPages}</span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={page <= 1}
+                          onClick={() => setPage((p) => Math.max(1, p - 1))}
+                          className="btn-secondary px-2.5 py-1 text-xs disabled:opacity-40"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                          <span>Prev</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={page >= totalPages}
+                          onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                          className="btn-secondary px-2.5 py-1 text-xs disabled:opacity-40"
+                        >
+                          <span>Next</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </>
               ) : (
                 <EmptyState

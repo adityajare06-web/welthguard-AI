@@ -165,6 +165,8 @@ export function Settings() {
                 <img
                   src={avatarUrl}
                   alt={fullName || 'Profile'}
+                  loading="lazy"
+                  decoding="async"
                   className="w-20 h-20 rounded-2xl object-cover border border-white/[0.15]"
                 />
               ) : (

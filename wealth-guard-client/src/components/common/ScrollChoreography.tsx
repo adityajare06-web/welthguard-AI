@@ -154,7 +154,7 @@ const ARC_CARDS = [
     tag: 'Auto-CSV + PDF',
     delta: '+₹85k / mo',
     icon: Landmark,
-    image: '/images/arc-salary.jpg',
+    image: '/images/arc-salary.webp',
     tint: 'from-sky-500/20 to-zinc-900/90',
     accent: 'text-sky-400',
     pill: null,
@@ -180,7 +180,7 @@ const ARC_CARDS = [
     tag: 'AMFI + CAS Sync',
     delta: '+16.2% XIRR',
     icon: PieChart,
-    image: '/images/arc-sip.jpg',
+    image: '/images/arc-sip.webp',
     tint: 'from-amber-500/20 to-zinc-900/90',
     accent: 'text-amber-300',
     pill: null,
@@ -193,7 +193,7 @@ const ARC_CARDS = [
     tag: 'Real-Time Net Worth',
     delta: '69.3% Saved',
     icon: TrendingUp,
-    image: '/images/wealth-vault-art.jpg',
+    image: '/images/wealth-vault-art.webp',
     tint: 'from-[#F5F2EB]/15 to-zinc-900/95',
     accent: 'text-[#F5F2EB]',
     pill: null,
@@ -206,7 +206,7 @@ const ARC_CARDS = [
     tag: 'BTC · ETH · SOL',
     delta: 'Live RPC',
     icon: Coins,
-    image: '/images/lens-crypto.jpg',
+    image: '/images/lens-crypto.webp',
     tint: 'from-violet-500/20 to-zinc-900/90',
     accent: 'text-violet-300',
     pill: { text: '@onchain', cls: 'bg-indigo-300 text-black rotate-6 -top-3 left-3' },
@@ -232,7 +232,7 @@ const ARC_CARDS = [
     tag: 'Screenshot Import',
     delta: 'Instant',
     icon: Bot,
-    image: '/images/arc-copilot.jpg',
+    image: '/images/arc-copilot.webp',
     tint: 'from-rose-500/15 to-zinc-900/90',
     accent: 'text-rose-300',
     pill: { text: '@ai.copilot', cls: 'bg-amber-300 text-black rotate-3 -bottom-3 right-3' },
@@ -323,6 +323,8 @@ export function ScrollFanArcStage({
                     src={card.image}
                     alt=""
                     aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-center opacity-70"
                   />
                   <div

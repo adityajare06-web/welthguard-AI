@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import cache_get, cache_set, cache_delete
 from app.core.database import get_db_session
 from app.core.exceptions import NotFoundError, ValidationError
 from app.services.market_data import get_market_data_service
@@ -86,6 +87,11 @@ async def get_all_holdings_for_user(
     current_user: User = Depends(get_current_user),
 ):
     """Get all holdings across user's portfolios for the Portfolio page."""
+    cache_key = f"portfolio:alloc:{current_user.id}"
+    cached = await cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     p_result = await db.execute(
         select(Portfolio).where(Portfolio.user_id == current_user.id)
     )
@@ -98,10 +104,19 @@ async def get_all_holdings_for_user(
         select(Holding).where(Holding.portfolio_id.in_(portfolio_ids))
     )
     holdings = h_result.scalars().all()
+    if not holdings:
+        return []
+
+    # Batch-fetch all referenced Assets in 1 query (eliminates N+1)
+    asset_ids = list({h.asset_id for h in holdings if h.asset_id})
+    assets_by_id = {}
+    if asset_ids:
+        a_result = await db.execute(select(Asset).where(Asset.id.in_(asset_ids)))
+        assets_by_id = {a.id: a for a in a_result.scalars().all()}
 
     items = []
     for h in holdings:
-        asset = await db.get(Asset, h.asset_id)
+        asset = assets_by_id.get(h.asset_id)
         d = h.to_dict()
         d["asset_symbol"] = asset.symbol if asset else "ASSET"
         d["asset_name"] = asset.name if asset else "Unknown Asset"
@@ -109,6 +124,8 @@ async def get_all_holdings_for_user(
         d["unrealized_pnl"] = float(h.unrealized_pnl or 0)
         d["unrealized_pnl_pct"] = float(h.unrealized_pnl_pct or 0)
         items.append(d)
+
+    await cache_set(cache_key, items, ttl=60)
     return items
 
 

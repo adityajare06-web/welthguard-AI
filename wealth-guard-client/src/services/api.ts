@@ -152,11 +152,27 @@ class ApiService {
     const res = await this.get<any>('/api/v1/transactions', params)
     return Array.isArray(res) ? res : (res?.items ?? [])
   }
+  async getTransactionsPaginated(params?: any) {
+    const res = await this.get<any>('/api/v1/transactions', params)
+    if (Array.isArray(res)) {
+      return { items: res, total: res.length, page: 1, page_size: res.length || 25, total_pages: 1 }
+    }
+    return {
+      items: res?.items ?? [],
+      total: Number(res?.total ?? 0),
+      page: Number(res?.page ?? 1),
+      page_size: Number(res?.page_size ?? 25),
+      total_pages: Number(res?.total_pages ?? 1),
+    }
+  }
   async createTransaction(data: any) { return this.post<any>('/api/v1/transactions', data) }
   async deleteTransaction(id: string) { return this.delete<any>(`/api/v1/transactions/${id}`) }
   async deleteAllTransactions() { return this.delete<any>('/api/v1/transactions/all') }
 
-  async getAccounts() { return this.get<any>('/api/v1/accounts') }
+  async getAccounts(params?: any) {
+    const res = await this.get<any>('/api/v1/accounts', params)
+    return Array.isArray(res) ? res : (res?.items ?? [])
+  }
   async createAccount(data: any) { return this.post<any>('/api/v1/accounts', data) }
 
   async getPortfolios() {

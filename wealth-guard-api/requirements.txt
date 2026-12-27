@@ -38,3 +38,4 @@ anthropic>=0.20.0
 yfinance>=0.2.35
 ccxt>=4.0.0
 pypdf>=4.0.0
+brotli>=1.1.0

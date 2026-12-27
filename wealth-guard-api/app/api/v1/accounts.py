@@ -13,10 +13,11 @@ from uuid import UUID
 import httpx
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.deps import get_current_user
+from app.api.v1.deps import get_current_user, PaginationParams, PaginatedResponse
+from app.core.cache import cache_get, cache_set, cache_delete, cache_delete_prefix
 from app.core.config import settings
 from app.core.database import get_db_session
 from app.core.exceptions import NotFoundError, ValidationError
@@ -129,17 +130,24 @@ def _parse_num(val: Any) -> Decimal:
         return Decimal("0")
 
 
-@router.get("", response_model=List[AccountResponse])
+@router.get("", response_model=PaginatedResponse[AccountResponse])
 async def list_connected_accounts(
+    pagination: PaginationParams = Depends(),
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ):
-    result = await db.execute(
-        select(Account)
-        .where(Account.user_id == current_user.id)
-        .order_by(Account.created_at.desc())
-    )
-    return [a.to_dict() for a in result.scalars().all()]
+    cache_key = f"accounts:list:{current_user.id}:{pagination.page}:{pagination.page_size}"
+    cached = await cache_get(cache_key)
+    if cached is not None:
+        return cached
+
+    base_q = select(Account).where(Account.user_id == current_user.id).order_by(Account.created_at.desc())
+    total = await db.scalar(select(func.count()).select_from(base_q.subquery())) or 0
+    result = await db.execute(base_q.offset(pagination.offset).limit(pagination.limit))
+    items = [a.to_dict() for a in result.scalars().all()]
+    payload = PaginatedResponse.create(items=items, total=total, params=pagination).model_dump(mode="json")
+    await cache_set(cache_key, payload, ttl=60)
+    return payload
 
 
 @router.post("", response_model=AccountResponse, status_code=status.HTTP_201_CREATED)
@@ -163,6 +171,8 @@ async def create_connected_account(
     db.add(account)
     await db.commit()
     await db.refresh(account)
+    await cache_delete_prefix(f"accounts:list:{current_user.id}:")
+    await cache_delete(f"networth:breakdown:{current_user.id}")
     return account.to_dict()
 
 
@@ -177,6 +187,8 @@ async def delete_connected_account(
         raise NotFoundError("Account", str(account_id))
     await db.delete(account)
     await db.commit()
+    await cache_delete_prefix(f"accounts:list:{current_user.id}:")
+    await cache_delete(f"networth:breakdown:{current_user.id}")
 
 
 @router.post("/{account_id}/sync-crypto")
@@ -353,11 +365,15 @@ async def import_statement_for_account(
         if not parsed_rows:
             raise ValidationError("Could not detect holdings. Use CSV with Symbol, Quantity, Price columns.")
 
+        # Batch-prefetch existing Assets in 1 query (eliminates N+1)
+        syms = list({item["symbol"] for item in parsed_rows})
+        existing_assets = (await db.execute(select(Asset).where(Asset.symbol.in_(syms)))).scalars().all()
+        assets_by_sym = {a.symbol: a for a in existing_assets}
+
         total_added_val = Decimal("0")
         for item in parsed_rows:
             sym = item["symbol"]
-            a_res = await db.execute(select(Asset).where(Asset.symbol == sym))
-            asset = a_res.scalars().first()
+            asset = assets_by_sym.get(sym)
             if not asset:
                 asset = Asset(
                     symbol=sym,
@@ -369,6 +385,7 @@ async def import_statement_for_account(
                 )
                 db.add(asset)
                 await db.flush()
+                assets_by_sym[sym] = asset
 
             invested = (item["quantity"] * item["price"]).quantize(Decimal("0.01"))
             holding = Holding(
@@ -570,6 +587,23 @@ async def _upsert_demat_holdings(
     total_value = Decimal("0")
     total_invested = Decimal("0")
 
+    # Batch-prefetch existing Assets & Holdings (eliminates N+1 queries)
+    all_syms = list({str(r["symbol"]).strip().upper() for r in rows if r.get("symbol")})
+    assets_by_sym: Dict[str, Asset] = {}
+    if all_syms:
+        a_rows = (await db.execute(select(Asset).where(Asset.symbol.in_(all_syms)))).scalars().all()
+        assets_by_sym = {a.symbol: a for a in a_rows}
+
+    existing_holdings = (
+        await db.execute(
+            select(Holding).where(
+                Holding.portfolio_id == portfolio.id,
+                Holding.platform == platform_key,
+            )
+        )
+    ).scalars().all()
+    holdings_by_asset_id = {h.asset_id: h for h in existing_holdings}
+
     for row in rows:
         sym = str(row["symbol"]).strip().upper()
         qty = Decimal(str(row["quantity"]))
@@ -578,8 +612,7 @@ async def _upsert_demat_holdings(
         if not sym or qty <= 0:
             continue
 
-        a_res = await db.execute(select(Asset).where(Asset.symbol == sym))
-        asset = a_res.scalars().first()
+        asset = assets_by_sym.get(sym)
         if not asset:
             exch = AssetExchange.BSE if str(row.get("exchange", "")).upper() == "BSE" else AssetExchange.NSE
             asset = Asset(
@@ -592,6 +625,7 @@ async def _upsert_demat_holdings(
             )
             db.add(asset)
             await db.flush()
+            assets_by_sym[sym] = asset
         else:
             asset.current_price = ltp
             asset.price_updated_at = datetime.now(timezone.utc)
@@ -601,14 +635,7 @@ async def _upsert_demat_holdings(
         pnl = (curr_val - invested).quantize(Decimal("0.01"))
         pnl_pct = ((pnl / invested) * Decimal("100")).quantize(Decimal("0.01")) if invested > 0 else Decimal("0")
 
-        h_res = await db.execute(
-            select(Holding).where(
-                Holding.portfolio_id == portfolio.id,
-                Holding.asset_id == asset.id,
-                Holding.platform == platform_key,
-            )
-        )
-        holding = h_res.scalars().first()
+        holding = holdings_by_asset_id.get(asset.id)
         if holding:
             holding.quantity = qty
             holding.avg_buy_price = avg_price

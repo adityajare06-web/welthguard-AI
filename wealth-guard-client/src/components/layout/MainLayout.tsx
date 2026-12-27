@@ -54,8 +54,10 @@ export function MainLayout() {
       {/* Ambient Main UI Background Artwork */}
       <div className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
         <img
-          src={resolvedTheme === 'dark' ? '/images/modules-bg.jpg' : '/images/ecosystem-bg.jpg'}
+          src={resolvedTheme === 'dark' ? '/images/modules-bg.webp' : '/images/ecosystem-bg.webp'}
           alt=""
+          loading="lazy"
+          decoding="async"
           className={`w-full h-full object-cover object-center transition-opacity duration-300 ${
             resolvedTheme === 'dark' ? 'opacity-60' : 'opacity-35'
           }`}

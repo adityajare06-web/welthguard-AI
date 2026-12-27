@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { getUserAvatar, onAvatarChange } from '@utils/avatar'
 import { BrandLogo } from '@components/common/BrandLogo'
+import { useDebounce } from '@hooks/useDebounce'
 
 interface SidebarNavProps {
   user: any
@@ -57,6 +58,7 @@ export function SidebarNav({
   const navigate = useNavigate()
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const debouncedQuery = useDebounce(query, 200)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(() => getUserAvatar(user?.id))
 
   useEffect(() => {
@@ -97,7 +99,7 @@ export function SidebarNav({
       : 'home'
 
   const filteredItems = ALL_NAV_ITEMS.filter((i) =>
-    i.label.toLowerCase().includes(query.toLowerCase())
+    i.label.toLowerCase().includes(debouncedQuery.toLowerCase())
   )
 
   const sidebarContent = (
@@ -109,8 +111,10 @@ export function SidebarNav({
       {/* Subtle Background Artwork Layer Inside Sidebar */}
       <div className="absolute inset-0 pointer-events-none select-none overflow-hidden rounded-3xl" aria-hidden="true">
         <img
-          src={resolvedTheme === 'dark' ? '/images/modules-bg.jpg' : '/images/ecosystem-bg.jpg'}
+          src={resolvedTheme === 'dark' ? '/images/modules-bg.webp' : '/images/ecosystem-bg.webp'}
           alt=""
+          loading="lazy"
+          decoding="async"
           className={`w-full h-full object-cover object-left transition-opacity duration-300 ${
             resolvedTheme === 'dark' ? 'opacity-50' : 'opacity-35'
           }`}
@@ -182,6 +186,8 @@ export function SidebarNav({
             <img
               src={avatarUrl}
               alt={user?.full_name || 'User'}
+              loading="lazy"
+              decoding="async"
               className="w-7 h-7 rounded-full object-cover border border-white/15 shrink-0"
             />
           ) : (

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import cache_get, cache_set
 from app.core.database import get_db_session
 from app.core.exceptions import NotFoundError, ValidationError
 from app.models.networth import (
@@ -93,6 +94,11 @@ async def get_networth_breakdown(
     if not snapshot_date:
         return await calculate_networth_breakdown(db, current_user)
 
+    cache_key = f"networth:breakdown:{current_user.id}"
+    cached = await cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     result = await db.execute(
         select(NetWorthSnapshot)
         .where(NetWorthSnapshot.user_id == current_user.id)
@@ -101,10 +107,12 @@ async def get_networth_breakdown(
     )
     snapshot = result.scalar_one_or_none()
     if not snapshot:
-        return await calculate_networth_breakdown(db, current_user)
+        data = await calculate_networth_breakdown(db, current_user)
+        await cache_set(cache_key, data.model_dump(mode="json"), ttl=60)
+        return data
 
     breakdown = snapshot.breakdown_json or {}
-    return NetWorthBreakdown(
+    data = NetWorthBreakdown(
         total_assets=snapshot.total_assets,
         total_liabilities=snapshot.total_liabilities,
         net_worth=snapshot.net_worth,
@@ -115,6 +123,8 @@ async def get_networth_breakdown(
         other_assets=breakdown.get("other_assets", []),
         debts=breakdown.get("debts", []),
     )
+    await cache_set(cache_key, data.model_dump(mode="json"), ttl=60)
+    return data
 
 
 async def calculate_networth_breakdown(db: AsyncSession, current_user: User) -> NetWorthBreakdown:

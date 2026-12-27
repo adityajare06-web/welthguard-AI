@@ -33,7 +33,7 @@ const CHROMATIC_MODULES = [
     title: 'Portfolio & Broker Sync',
     desc: 'Pull live Demat holdings from Angel One SmartAPI, Dhan, or Upstox — or import CSVs from Zerodha and Groww.',
     bg: '#847dff',
-    image: '/images/lens-portfolio.jpg',
+    image: '/images/lens-portfolio.webp',
     scrim: 'linear-gradient(135deg, rgba(16, 13, 40, 0.86) 0%, rgba(26, 22, 64, 0.56) 55%, rgba(132, 125, 255, 0.25) 100%)',
     text: 'text-white',
     sub: 'text-white/90',
@@ -43,7 +43,7 @@ const CHROMATIC_MODULES = [
     title: 'Cashflow Telemetry',
     desc: 'Track monthly inflows, category allocations, and savings velocity with crisp Cyan Signal trendlines.',
     bg: '#00b3dd',
-    image: '/images/lens-cashflow.jpg',
+    image: '/images/lens-cashflow.webp',
     scrim: 'linear-gradient(135deg, rgba(4, 24, 34, 0.86) 0%, rgba(6, 44, 62, 0.58) 55%, rgba(0, 179, 221, 0.24) 100%)',
     text: 'text-white',
     sub: 'text-white/90',
@@ -53,7 +53,7 @@ const CHROMATIC_MODULES = [
     title: 'Salary, UPI & PDFs',
     desc: 'Upload bank statement PDFs (Slice, HDFC, SBI, ICICI) or CSVs to auto-categorize salary and expenses.',
     bg: '#dd90d8',
-    image: '/images/lens-pdf.jpg',
+    image: '/images/lens-pdf.webp',
     scrim: 'linear-gradient(135deg, rgba(250, 238, 249, 0.90) 0%, rgba(242, 214, 240, 0.72) 55%, rgba(221, 144, 216, 0.30) 100%)',
     text: 'text-black',
     sub: 'text-black/80',
@@ -63,7 +63,7 @@ const CHROMATIC_MODULES = [
     title: 'AI Financial Analyst',
     desc: 'Ask natural questions about your holdings or upload a broker screenshot to extract stocks automatically.',
     bg: '#90b8f0',
-    image: '/images/lens-ai.jpg',
+    image: '/images/lens-ai.webp',
     scrim: 'linear-gradient(135deg, rgba(235, 243, 255, 0.90) 0%, rgba(210, 228, 252, 0.72) 55%, rgba(144, 184, 240, 0.30) 100%)',
     text: 'text-black',
     sub: 'text-black/80',
@@ -73,7 +73,7 @@ const CHROMATIC_MODULES = [
     title: 'Crypto On-Chain Vault',
     desc: 'Connect Bitcoin, Ethereum, Polygon, and Solana public addresses for live on-chain balance and INR sync.',
     bg: '#4b49aa',
-    image: '/images/lens-crypto.jpg',
+    image: '/images/lens-crypto.webp',
     scrim: 'linear-gradient(135deg, rgba(12, 12, 32, 0.88) 0%, rgba(24, 23, 68, 0.60) 55%, rgba(75, 73, 170, 0.28) 100%)',
     text: 'text-white',
     sub: 'text-white/85',
@@ -83,7 +83,7 @@ const CHROMATIC_MODULES = [
     title: 'SIPs, Goals & Net Worth',
     desc: 'Unify real estate, mutual funds, FDs, and liabilities in one consolidated balance sheet.',
     bg: '#d1c9ff',
-    image: '/images/lens-networth.jpg',
+    image: '/images/lens-networth.webp',
     scrim: 'linear-gradient(135deg, rgba(245, 242, 255, 0.90) 0%, rgba(226, 219, 255, 0.72) 55%, rgba(209, 201, 255, 0.30) 100%)',
     text: 'text-black',
     sub: 'text-black/80',
@@ -593,9 +593,11 @@ export function Landing() {
         {/* Section 3: 6 Full-Bleed Chromatic Feature Category Cards */}
         <section id="modules" className="relative overflow-hidden bg-[#0a0b0e] py-20 sm:py-28">
           <img
-            src="/images/modules-bg.jpg"
+            src="/images/modules-bg.webp"
             alt=""
             aria-hidden="true"
+            loading="lazy"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover object-center opacity-55 pointer-events-none select-none"
             style={{
               maskImage:
@@ -629,6 +631,8 @@ export function Landing() {
                         src={mod.image}
                         alt=""
                         aria-hidden="true"
+                        loading="lazy"
+                        decoding="async"
                         className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105 pointer-events-none select-none"
                       />
                       <div
@@ -659,9 +663,11 @@ export function Landing() {
             <ScrollReveal>
               <div className="relative overflow-hidden rounded-[30px] bg-[#cacaca] text-black p-8 sm:p-12 space-y-10">
                 <img
-                  src="/images/ecosystem-bg.jpg"
+                  src="/images/ecosystem-bg.webp"
                   alt=""
                   aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover object-center opacity-60 pointer-events-none select-none"
                 />
                 <div
@@ -721,9 +727,11 @@ export function Landing() {
         <section className="relative overflow-hidden bg-[#0f1011] py-24 sm:py-32 border-t border-white/[0.08] text-center">
           {/* Custom Generated Midnight Gallery Monoliths Backdrop */}
           <img
-            src="/images/wealth-vault-art.jpg"
+            src="/images/wealth-vault-art.webp"
             alt=""
             aria-hidden="true"
+            loading="lazy"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover object-center opacity-35 pointer-events-none select-none"
             style={{
               maskImage:
