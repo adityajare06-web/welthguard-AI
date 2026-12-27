@@ -1,5 +1,6 @@
 """Connected Accounts & Auto-Sync API routes (Salary, Savings, Indian Demat, Crypto)."""
 
+import asyncio
 import csv
 import io
 import json
@@ -171,7 +172,7 @@ async def delete_connected_account(
 ):
     account = await db.get(Account, account_id)
     if not account or account.user_id != current_user.id:
-        raise NotFoundError("Account not found")
+        raise NotFoundError("Account", str(account_id))
     await db.delete(account)
     await db.commit()
 
@@ -186,7 +187,7 @@ async def sync_crypto_account(
     """Fetch live on-chain balance for BTC, ETH, Polygon, or Solana public wallet addresses."""
     account = await db.get(Account, account_id)
     if not account or account.user_id != current_user.id:
-        raise NotFoundError("Account not found")
+        raise NotFoundError("Account", str(account_id))
 
     meta = _parse_meta(account.notes)
     chain = (payload.blockchain or meta.get("blockchain") or "ethereum").lower()
@@ -281,7 +282,7 @@ async def import_statement_for_account(
     """Auto-import bank CSV/SMS alerts (Salary/Expenses) or Indian Demat holdings CSV."""
     account = await db.get(Account, account_id)
     if not account or account.user_id != current_user.id:
-        raise NotFoundError("Account not found")
+        raise NotFoundError("Account", str(account_id))
 
     raw = payload.raw_text.strip()
     lines = [ln for ln in raw.splitlines() if ln.strip()]
@@ -499,7 +500,7 @@ async def trigger_recurring_entry(
     """Post a recurring salary credit or scheduled expense for an account."""
     account = await db.get(Account, account_id)
     if not account or account.user_id != current_user.id:
-        raise NotFoundError("Account not found")
+        raise NotFoundError("Account", str(account_id))
 
     meta = _parse_meta(account.notes)
     amount = payload.amount or _parse_num(meta.get("auto_amount") or 0)
@@ -660,7 +661,7 @@ async def sync_angel_one_holdings(
     """Connect Angel One SmartAPI and pull live Demat holdings directly."""
     account = await db.get(Account, account_id)
     if not account or account.user_id != current_user.id:
-        raise NotFoundError("Account not found")
+        raise NotFoundError("Account", str(account_id))
 
     headers = {
         "Content-Type": "application/json",
@@ -754,7 +755,7 @@ async def sync_broker_token_holdings(
     """Pull live Demat holdings using a Dhan or Upstox read-only access token."""
     account = await db.get(Account, account_id)
     if not account or account.user_id != current_user.id:
-        raise NotFoundError("Account not found")
+        raise NotFoundError("Account", str(account_id))
 
     broker = payload.broker.lower()
     token = payload.access_token.strip()
@@ -868,8 +869,8 @@ def _extract_bank_rows_from_pdf_text(full_text: str) -> List[Dict[str, Any]]:
         num_str = amt_m.group(3) or amt_m.group(6) or amt_m.group(8) or ""
         tag = (amt_m.group(4) or amt_m.group(7) or amt_m.group(9) or "").lower()
 
-        amt = abs(_parse_num(num_str))
-        if amt <= 0:
+        amt = abs(_parse_num(num_str)).quantize(Decimal("0.01"))
+        if amt <= 0 or amt > Decimal("100000000000"):
             continue
 
         context = f"{pending_desc} {clean}".strip()
@@ -907,7 +908,7 @@ async def import_pdf_statement(
     """Extract transactions or holdings from an uploaded PDF bank/Demat statement."""
     account = await db.get(Account, account_id)
     if not account or account.user_id != current_user.id:
-        raise NotFoundError("Account not found")
+        raise NotFoundError("Account", str(account_id))
 
     if not (file.filename or "").lower().endswith(".pdf"):
         raise ValidationError("Please upload a valid .pdf file.")
@@ -962,8 +963,8 @@ async def import_pdf_statement(
                 )
             )
             chunks = [full_text[:14000]] if is_demat else _chunk_text_by_lines(full_text)
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                for chunk in chunks:
+            async with httpx.AsyncClient(timeout=18.0) as client:
+                async def _parse_chunk(chunk_text: str):
                     groq_res = await client.post(
                         "https://api.groq.com/openai/v1/chat/completions",
                         headers={
@@ -975,17 +976,26 @@ async def import_pdf_statement(
                             "temperature": 0.0,
                             "messages": [
                                 {"role": "system", "content": "You are a strict financial parser that outputs only valid JSON arrays."},
-                                {"role": "user", "content": f"{prompt}\n\nSTATEMENT TEXT:\n{chunk}"},
+                                {"role": "user", "content": f"{prompt}\n\nSTATEMENT TEXT:\n{chunk_text}"},
                             ],
                         },
                     )
-                    if groq_res.status_code == 200:
-                        raw_content = groq_res.json()["choices"][0]["message"]["content"].strip()
-                        m = re.search(r"\[.*\]", raw_content, re.DOTALL)
-                        if m:
-                            parsed_json = json.loads(m.group(0))
-                            if isinstance(parsed_json, list):
-                                ai_rows.extend(parsed_json)
+                    if groq_res.status_code != 200:
+                        return []
+                    raw_content = groq_res.json()["choices"][0]["message"]["content"].strip()
+                    m = re.search(r"\[.*\]", raw_content, re.DOTALL)
+                    if not m:
+                        return []
+                    parsed_json = json.loads(m.group(0))
+                    return parsed_json if isinstance(parsed_json, list) else []
+
+                results = await asyncio.gather(
+                    *[_parse_chunk(c) for c in chunks],
+                    return_exceptions=True,
+                )
+                for r in results:
+                    if isinstance(r, list):
+                        ai_rows.extend(r)
         except Exception:
             ai_rows = []
 
@@ -1037,6 +1047,9 @@ async def import_pdf_statement(
         else:
             continue
 
+        amt = amt.quantize(Decimal("0.01"))
+        if amt <= 0 or amt > Decimal("100000000000"):
+            continue
         tx_rows.append({"date": tx_date, "description": desc, "amount": amt, "type": tx_type})
 
     # 2) Regex fallback if AI didn't run, returned empty, or missed outgoing expenses

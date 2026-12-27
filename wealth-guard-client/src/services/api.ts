@@ -32,6 +32,9 @@ class ApiService {
         if (accessToken && config.headers) {
           config.headers.Authorization = `Bearer ${accessToken}`
         }
+        if (config.data instanceof FormData && config.headers) {
+          delete config.headers['Content-Type']
+        }
         return config
       },
       (error) => Promise.reject(error)
@@ -230,7 +233,7 @@ class ApiService {
     const response = await this.client.post<any>(
       `/api/v1/accounts/${id}/import-pdf`,
       formData,
-      { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 }
+      { timeout: 65000 }
     )
     return response.data
   }

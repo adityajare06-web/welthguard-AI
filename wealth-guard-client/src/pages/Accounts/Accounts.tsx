@@ -176,7 +176,12 @@ export function Accounts() {
     },
     onError: (err: any) => {
       setMsg('')
-      setErrMsg(err?.response?.data?.detail || 'Auto-import failed.')
+      const detail =
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.detail ||
+        err?.message ||
+        'Auto-import failed.'
+      setErrMsg(detail)
     },
   })
 
