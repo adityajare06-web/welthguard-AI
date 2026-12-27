@@ -91,7 +91,7 @@ def _auto_categorize(description: str, tx_type: TransactionType) -> TransactionC
 
 
 def _parse_date_safe(val: str) -> date:
-    cleaned = re.sub(r"\s+", " ", val.strip())
+    cleaned = re.sub(r"\s+", " ", val.strip().replace("'", ""))
     for fmt in (
         "%Y-%m-%d",
         "%d-%m-%Y",
@@ -100,12 +100,14 @@ def _parse_date_safe(val: str) -> date:
         "%d/%m/%y",
         "%m/%d/%Y",
         "%d %b %Y",
+        "%d %b %y",
         "%d %b, %Y",
         "%b %d, %Y",
         "%b %d %Y",
         "%d-%b-%Y",
         "%d-%b-%y",
         "%d %B %Y",
+        "%d %B %y",
         "%d %B, %Y",
     ):
         try:
@@ -819,80 +821,135 @@ def _chunk_text_by_lines(text: str, max_chars: int = 12000, max_chunks: int = 4)
 
 
 def _extract_bank_rows_from_pdf_text(full_text: str) -> List[Dict[str, Any]]:
-    """Fallback regex parser for Indian bank/Slice PDF text supporting both incoming and outgoing rows."""
+    """Deterministic regex parser for Indian bank/Slice PDF statements supporting multi-line rows."""
     skip_phrases = (
         "opening balance",
         "closing balance",
+        "total credits",
+        "total debits",
+        "interest earned",
         "statement period",
         "available balance",
-        "total debit",
-        "total credit",
-        "page ",
+        "generated on",
+        "need help?",
+        "contact our support",
+        "slice small finance bank",
+        "customer id",
+        "ckyc number",
+        "a/c number",
+        "alternate ifsc",
+        "ifsc",
+        "micr",
+        "branch",
+        "nominee",
+        "address",
+        "opening date",
+        "date details ref",
     )
     date_re = re.compile(
-        r"(\d{4}-\d{2}-\d{2}|\d{1,2}[-/ ]\w{3,9}[-/ ,]+\d{2,4}|\b[A-Za-z]{3}\s+\d{1,2},?\s+\d{4}\b|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})"
+        r"(\d{4}-\d{2}-\d{2}|\d{1,2}[-/ ]\w{3,9}[-/ ,']+\d{2,4}|\b[A-Za-z]{3}\s+\d{1,2},?\s+\d{4}\b|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})"
     )
-    # Match signed/currency amounts (even integers < 1000 like -₹450) OR standard decimal/comma amounts
-    amt_re = re.compile(
-        r"([+-])?\s*(?:₹|inr|rs\.?)\s*([+-])?\s*([\d,]+(?:\.\d{1,2})?)\s*(cr|dr|credited|debited)?\b"
-        r"|([+-])\s*([\d,]+(?:\.\d{1,2})?)\s*(cr|dr|credited|debited)?\b"
-        r"|\b([\d,]+\.\d{2}|\d{1,3}(?:,\d{2,3})+)\s*(cr|dr|credited|debited)?\b",
+    page_num_re = re.compile(r"^\d+/\d+$")
+    date_range_re = re.compile(
+        r"^\d{1,2}\s+\w{3}\s+'?\d{2,4}\s*[-–]\s*\d{1,2}\s+\w{3}\s+'?\d{2,4}$",
         re.IGNORECASE,
     )
-    debit_kw = re.compile(r"\b(dr|debit|debited|wdl|withdrawal|paid|sent|upi/dr|imps/dr|neft/dr|atm|pos)\b", re.IGNORECASE)
-    credit_kw = re.compile(r"\b(cr|credit(?!\s*card)|credited|salary|refund|deposit|received|upi/cr|imps/cr|neft/cr|cashback|interest)\b", re.IGNORECASE)
+    has_rupee = bool(re.search(r"(?:₹|inr|rs\.?)", full_text, re.IGNORECASE))
+
+    # When statement uses currency symbols (Slice, HDFC, etc.), require currency symbol so phone/UPI IDs never match
+    currency_amt_re = re.compile(
+        r"([+-])?\s*(?:₹|inr|rs\.?)\s*([+-])?\s*([\d,]+(?:\.\d{1,2})?)\s*(cr|dr|credited|debited)?\b",
+        re.IGNORECASE,
+    )
+    fallback_amt_re = re.compile(
+        r"(?:^|\s)([+-])?\s*([\d,]+\.\d{2}|\d{1,3}(?:,\d{2,3})+)\s*(cr|dr|credited|debited)?(?=\s|$)",
+        re.IGNORECASE,
+    )
+    debit_kw = re.compile(
+        r"(?:\b(dr|debit|debited|wdl|withdrawal|paid|sent|atm|pos)\b|upi[-/]debit|account\s+transfer[-/]debit|upi/dr|imps/dr|neft/dr)",
+        re.IGNORECASE,
+    )
+    credit_kw = re.compile(
+        r"(?:\b(cr|credit(?!\s*card)|credited|salary|refund|deposit|received|cashback|interest)\b|upi[-/]credit|interest\s+cr\.?|upi/cr|imps/cr|neft/cr)",
+        re.IGNORECASE,
+    )
 
     tx_rows: List[Dict[str, Any]] = []
     current_date: Optional[date] = None
-    pending_desc: str = ""
+    desc_parts: List[str] = []
 
     for ln in full_text.splitlines():
         clean = re.sub(r"\s+", " ", ln).strip()
-        if not clean or any(skip in clean.lower() for skip in skip_phrases):
+        if not clean:
+            continue
+        low = clean.lower()
+        if (
+            any(skip in low for skip in skip_phrases)
+            or page_num_re.match(clean)
+            or date_range_re.match(clean)
+            or "+91-" in clean
+            or low in ("+ + - =", "account savings")
+        ):
             continue
 
-        date_m = date_re.search(clean)
+        date_m = date_re.match(clean)
+        line_without_date = clean
         if date_m:
             current_date = _parse_date_safe(date_m.group(1))
+            line_without_date = clean[date_m.end():].strip()
+            desc_parts = []
 
-        amt_m = amt_re.search(clean)
+        amt_m = currency_amt_re.search(line_without_date)
+        if not amt_m and not has_rupee:
+            amt_m = fallback_amt_re.search(line_without_date)
+
         if not amt_m:
-            # Keep non-amount line as context description for multi-line PDF layouts (e.g. Slice)
-            if len(clean) >= 3 and not clean.isdigit():
-                pending_desc = clean[:200]
+            if current_date is not None and line_without_date and not line_without_date.isdigit():
+                desc_parts.append(line_without_date)
             continue
 
         if current_date is None:
             continue
 
-        sign = amt_m.group(1) or amt_m.group(2) or amt_m.group(5) or ""
-        num_str = amt_m.group(3) or amt_m.group(6) or amt_m.group(8) or ""
-        tag = (amt_m.group(4) or amt_m.group(7) or amt_m.group(9) or "").lower()
+        if amt_m.re is currency_amt_re:
+            sign = amt_m.group(1) or amt_m.group(2) or ""
+            num_str = amt_m.group(3) or ""
+            tag = (amt_m.group(4) or "").lower()
+        else:
+            sign = amt_m.group(1) or ""
+            num_str = amt_m.group(2) or ""
+            tag = (amt_m.group(3) or "").lower()
 
         amt = abs(_parse_num(num_str)).quantize(Decimal("0.01"))
         if amt <= 0 or amt > Decimal("100000000000"):
             continue
 
-        context = f"{pending_desc} {clean}".strip()
+        # Strip trailing ref no + amount + balance from description
+        before_amt = line_without_date[:amt_m.start()].strip()
+        before_amt = re.sub(r"\b\d{12,}\b\s*$", "", before_amt).strip()
+        if before_amt:
+            desc_parts.append(before_amt)
+
+        full_desc = " ".join(desc_parts).strip() or "Bank Entry"
+
         if sign == "-" or tag in ("dr", "debited"):
             tx_type = TransactionType.EXPENSE
         elif sign == "+" or tag in ("cr", "credited"):
             tx_type = TransactionType.INCOME
-        elif debit_kw.search(context) and not credit_kw.search(clean):
+        elif debit_kw.search(full_desc) and not credit_kw.search(full_desc):
             tx_type = TransactionType.EXPENSE
-        elif credit_kw.search(context):
+        elif credit_kw.search(full_desc):
             tx_type = TransactionType.INCOME
         else:
             tx_type = TransactionType.EXPENSE
 
-        desc = clean if date_m or not pending_desc else f"{pending_desc} ({clean})"
         tx_rows.append({
             "date": current_date,
-            "description": desc[:200],
+            "description": full_desc[:200],
             "amount": amt,
             "type": tx_type,
         })
-        pending_desc = ""
+        desc_parts = []
 
     return tx_rows
 
@@ -1052,9 +1109,9 @@ async def import_pdf_statement(
             continue
         tx_rows.append({"date": tx_date, "description": desc, "amount": amt, "type": tx_type})
 
-    # 2) Regex fallback if AI didn't run, returned empty, or missed outgoing expenses
+    # 2) Prefer deterministic regex parser when it captures >= AI rows (avoids LLM omissions/hallucinations)
     regex_rows = _extract_bank_rows_from_pdf_text(full_text)
-    if not tx_rows:
+    if regex_rows and (not tx_rows or len(regex_rows) >= len(tx_rows)):
         tx_rows = regex_rows
     elif not any(r["type"] == TransactionType.EXPENSE for r in tx_rows):
         regex_expenses = [r for r in regex_rows if r["type"] == TransactionType.EXPENSE]
