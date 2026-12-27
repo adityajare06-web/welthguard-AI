@@ -191,6 +191,37 @@ async def update_transaction(
     return TransactionResponse.model_validate(transaction)
 
 
+@router.delete("/all")
+async def delete_all_transactions(
+    db: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete all transactions for the current user and reverse their account balance impact."""
+    result = await db.execute(
+        select(Transaction).where(Transaction.user_id == current_user.id)
+    )
+    txs = result.scalars().all()
+    if not txs:
+        return {"deleted_count": 0}
+
+    acc_res = await db.execute(
+        select(Account).where(Account.user_id == current_user.id)
+    )
+    accounts_by_id = {acc.id: acc for acc in acc_res.scalars().all()}
+
+    for tx in txs:
+        acc = accounts_by_id.get(tx.account_id)
+        if acc is not None:
+            if tx.type == TransactionType.INCOME:
+                acc.balance = (acc.balance or Decimal("0")) - tx.amount
+            else:
+                acc.balance = (acc.balance or Decimal("0")) + tx.amount
+        await db.delete(tx)
+
+    await db.commit()
+    return {"deleted_count": len(txs)}
+
+
 @router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_transaction(
     transaction_id: UUID,

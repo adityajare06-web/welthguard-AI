@@ -88,6 +88,23 @@ export function Transactions() {
     },
   })
 
+  const deleteAllTransactionsMutation = useMutation({
+    mutationFn: () => api.deleteAllTransactions(),
+    onSuccess: (res: any) => {
+      refetchTransactions()
+      setErrorMsg('')
+      setSuccessMsg(`Deleted ${res?.deleted_count ?? 'all'} transactions and restored account balances.`)
+    },
+    onError: (err: any) => {
+      const msg =
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.detail ||
+        'Failed to delete all transactions.'
+      setErrorMsg(msg)
+      setSuccessMsg('')
+    },
+  })
+
   if (transactionsLoading) {
     return (
       <div className="space-y-6">
@@ -297,9 +314,19 @@ export function Transactions() {
         {/* Ledger Table */}
         <div className="lg:col-span-8">
           <div className="card">
-            <div className="card-header">
-              <h3 className="text-sm font-semibold text-white">Ledger History</h3>
-              <span className="text-xs font-mono text-zinc-500">{txList.length} entries</span>
+            <div className="card-header flex-wrap gap-2">
+              <div className="flex items-center gap-3">
+                <h3 className="text-sm font-semibold text-white">Ledger History</h3>
+                <span className="text-xs font-mono text-zinc-500">{txList.length} entries</span>
+              </div>
+              {txList.length > 0 && (
+                <HoldToConfirmButton
+                  onConfirm={() => deleteAllTransactionsMutation.mutate()}
+                  label={deleteAllTransactionsMutation.isPending ? 'Deleting...' : 'Hold to Delete All'}
+                  holdMs={900}
+                  disabled={deleteAllTransactionsMutation.isPending}
+                />
+              )}
             </div>
             <div className="p-0">
               {txList.length > 0 ? (

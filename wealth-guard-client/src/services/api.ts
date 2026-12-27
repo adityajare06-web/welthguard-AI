@@ -154,6 +154,7 @@ class ApiService {
   }
   async createTransaction(data: any) { return this.post<any>('/api/v1/transactions', data) }
   async deleteTransaction(id: string) { return this.delete<any>(`/api/v1/transactions/${id}`) }
+  async deleteAllTransactions() { return this.delete<any>('/api/v1/transactions/all') }
 
   async getAccounts() { return this.get<any>('/api/v1/accounts') }
   async createAccount(data: any) { return this.post<any>('/api/v1/accounts', data) }
