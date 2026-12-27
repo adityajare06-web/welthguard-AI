@@ -101,7 +101,8 @@ def create_application() -> FastAPI:
                 response = await call_next(request)
                 accept_enc = request.headers.get("accept-encoding", "")
                 if (
-                    "br" not in accept_enc
+                    request.method == "HEAD"
+                    or "br" not in accept_enc
                     or "content-encoding" in response.headers
                     or response.status_code < 200
                     or response.status_code in (204, 304)
@@ -164,8 +165,8 @@ def create_application() -> FastAPI:
     # Include API Router
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 
-    # Health Check Endpoint
-    @app.get("/health", tags=["Health"])
+    # Health Check Endpoint (supports GET and HEAD for UptimeRobot & Render probes)
+    @app.api_route("/health", methods=["GET", "HEAD"], tags=["Health"])
     async def health_check():
         return {
             "status": "healthy",
@@ -173,7 +174,7 @@ def create_application() -> FastAPI:
             "environment": settings.ENVIRONMENT,
         }
 
-    @app.get("/", tags=["Root"])
+    @app.api_route("/", methods=["GET", "HEAD"], tags=["Root"])
     async def root():
         return {
             "name": settings.APP_NAME,
