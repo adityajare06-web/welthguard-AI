@@ -1,780 +1,1225 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { Menu, X } from 'lucide-react'
 import { BrandLogo } from '@components/common/BrandLogo'
 import { LegalFooter } from '@components/common/LegalFooter'
-import { EcosystemLogo } from '@components/common/BrandEcosystemLogos'
-import {
-  ScrollProgressLine,
-  ScrollFanArcStage,
-  ScrollPerspectiveReveal,
-  ScrollReveal,
-} from '@components/common/ScrollChoreography'
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ArrowDownRight,
-  Wallet,
-  TrendingUp,
-  Landmark,
-  LineChart,
-  Coins,
-  Bot,
-  ShieldCheck,
-  PieChart,
-  FileSpreadsheet,
-  Menu,
-  X,
-} from 'lucide-react'
 
-type PreviewTab = 'dashboard' | 'accounts' | 'portfolio' | 'ai'
+const ASSET_BASE_URL =
+  'https://api.getlayers.ai/storage/v1/object/public/public/assets/ascend-d9857ad1f2'
+const PLANET_GLB = `${ASSET_BASE_URL}/planet.glb`
+const PLANET_LIGHTS_GLB = `${ASSET_BASE_URL}/planet-lights.glb`
+const PLANET_CLOUDS_PNG = `${ASSET_BASE_URL}/planet-clouds.png`
 
-const CHROMATIC_MODULES = [
+const CONFIG = {
+  rimColor: '#c1faff',
+  rimPower: 2.4,
+  nightLights: 10,
+  terrainDepth: 0.33,
+  terrainShade: 1.3,
+  oceanGlint: 0.45,
+  oceanDeep: 0.12,
+  oceanFlow: 3,
+  oceanFlowSpeed: 0.8,
+  oceanFlowScale: 2.1,
+  glowColor: '#3a6cff',
+  glowIntensity: 3.35,
+  planetRadius: 1.95,
+  spin: 0.03,
+  initRotation: 2.07,
+  tilt: 0.37,
+  autoRotate: 0,
+  cloud1Height: 1.005,
+  cloud1Opacity: 0.6,
+  cloud1Spin: 0.06,
+  cloud2Height: 1.03,
+  cloud2Opacity: 0.5,
+  cloud2Spin: 0.14,
+  cloud3Height: 1.075,
+  cloud3Opacity: 0.5,
+  cloud3Spin: 0.1,
+  bgColor: '#040a1e',
+  flameColor: '#3a6cff',
+  flameColor2: '#c1faff',
+  flameAmt: 0.15,
+  atmoColor: '#9fc4ff',
+  atmoCount: 320,
+  atmoSize: 22,
+  atmoSpeed: 0.8,
+  starColor: '#cfe0ff',
+  starCount: 1400,
+  starSize: 1.6,
+  starFlicker: 1,
+  markerColor: '#ffd27a',
+  markerCount: 60,
+  markerSize: 16,
+  markerSpeed: 0.5,
+}
+
+const LAYERS = { NONE: 0, TORUS_SCENE: 1, BLOOM_SCENE: 2, ENTIRE_SCENE: 3 }
+
+const SNOISE = `
+vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
+float snoise(vec3 v){
+  const vec2 C = vec2(1.0/6.0, 1.0/3.0); const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+  vec3 i = floor(v + dot(v, C.yyy)); vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz); vec3 l = 1.0 - g;
+  vec3 i1 = min(g.xyz, l.zxy); vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + 1.0 * C.xxx; vec3 x2 = x0 - i2 + 2.0 * C.xxx; vec3 x3 = x0 - 1.0 + 3.0 * C.xxx;
+  i = mod(i, 289.0);
+  vec4 p = permute(permute(permute(i.z + vec4(0.0, i1.z, i2.z, 1.0)) + i.y + vec4(0.0, i1.y, i2.y, 1.0)) + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+  float n_ = 1.0/7.0; vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49.0 * floor(p * ns.z *ns.z);
+  vec4 x_ = floor(j * ns.z); vec4 y_ = floor(j - 7.0 * x_);
+  vec4 x = x_ *ns.x + ns.yyyy; vec4 y = y_ *ns.x + ns.yyyy; vec4 h = 1.0 - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy); vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0)*2.0 + 1.0; vec4 s1 = floor(b1)*2.0 + 1.0; vec4 sh = -step(h, vec4(0.0));
+  vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy; vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+  vec3 p0 = vec3(a0.xy,h.x); vec3 p1 = vec3(a0.zw,h.y); vec3 p2 = vec3(a1.xy,h.z); vec3 p3 = vec3(a1.zw,h.w);
+  vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+  vec4 m = max(0.5 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0); m = m * m;
+  return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+}
+`
+
+const STOPS_X = [{ p: 0, v: 0 }, { p: 0.32, v: -3.1 }, { p: 0.64, v: 3.2 }, { p: 1, v: 0 }]
+const STOPS_Y = [{ p: 0, v: -4.5 }, { p: 0.32, v: 0.55 }, { p: 0.64, v: 0.45 }, { p: 1, v: 0.15 }]
+const STOPS_S = [{ p: 0, v: 2.15 }, { p: 0.32, v: 1.0 }, { p: 0.64, v: 0.92 }, { p: 1, v: 1.12 }]
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+const sample = (stops: { p: number; v: number }[], p: number) => {
+  if (p <= stops[0].p) return stops[0].v
+  for (let i = 1; i < stops.length; i++) {
+    if (p <= stops[i].p) {
+      const a = stops[i - 1]
+      const b = stops[i]
+      const t = (p - a.p) / (b.p - a.p)
+      const s = t * t * (3 - 2 * t)
+      return a.v + (b.v - a.v) * s
+    }
+  }
+  return stops[stops.length - 1].v
+}
+
+const FEATURES = [
   {
-    title: 'Portfolio & Broker Sync',
-    desc: 'Pull live Demat holdings from Angel One SmartAPI, Dhan, or Upstox — or import CSVs from Zerodha and Groww.',
-    bg: '#847dff',
-    image: '/images/lens-portfolio.webp',
-    scrim: 'linear-gradient(135deg, rgba(16, 13, 40, 0.86) 0%, rgba(26, 22, 64, 0.56) 55%, rgba(132, 125, 255, 0.25) 100%)',
-    text: 'text-white',
-    sub: 'text-white/90',
-    icon: LineChart,
+    icon: 'workflow',
+    title: 'Angel One SmartAPI',
+    desc: 'Pull live NSE equities, Demat holdings, and mutual funds directly via SmartAPI or Zerodha CSV.',
   },
   {
-    title: 'Cashflow Telemetry',
-    desc: 'Track monthly inflows, category allocations, and savings velocity with crisp Cyan Signal trendlines.',
-    bg: '#00b3dd',
-    image: '/images/lens-cashflow.webp',
-    scrim: 'linear-gradient(135deg, rgba(4, 24, 34, 0.86) 0%, rgba(6, 44, 62, 0.58) 55%, rgba(0, 179, 221, 0.24) 100%)',
-    text: 'text-white',
-    sub: 'text-white/90',
-    icon: TrendingUp,
+    icon: 'analytics',
+    title: 'Live cashflow telemetry',
+    desc: 'Real-time Sankey flows and sparklines turn raw inflows and outflows into clear savings velocity.',
   },
   {
-    title: 'Salary, UPI & PDFs',
-    desc: 'Upload bank statement PDFs (Slice, HDFC, SBI, ICICI) or CSVs to auto-categorize salary and expenses.',
-    bg: '#dd90d8',
-    image: '/images/lens-pdf.webp',
-    scrim: 'linear-gradient(135deg, rgba(250, 238, 249, 0.90) 0%, rgba(242, 214, 240, 0.72) 55%, rgba(221, 144, 216, 0.30) 100%)',
-    text: 'text-black',
-    sub: 'text-black/80',
-    icon: FileSpreadsheet,
+    icon: 'leads',
+    title: 'Bank PDF & UPI parser',
+    desc: 'Upload Slice, HDFC, SBI, or ICICI PDF statements to extract incoming credits and outgoing UPI debits.',
   },
   {
-    title: 'AI Financial Analyst',
-    desc: 'Ask natural questions about your holdings or upload a broker screenshot to extract stocks automatically.',
-    bg: '#90b8f0',
-    image: '/images/lens-ai.webp',
-    scrim: 'linear-gradient(135deg, rgba(235, 243, 255, 0.90) 0%, rgba(210, 228, 252, 0.72) 55%, rgba(144, 184, 240, 0.30) 100%)',
-    text: 'text-black',
-    sub: 'text-black/80',
-    icon: Bot,
+    icon: 'bolt',
+    title: 'AI Wealth Copilot',
+    desc: 'Ask natural questions about your spending or drop a broker screenshot to import stocks automatically.',
   },
   {
-    title: 'Crypto On-Chain Vault',
-    desc: 'Connect Bitcoin, Ethereum, Polygon, and Solana public addresses for live on-chain balance and INR sync.',
-    bg: '#4b49aa',
-    image: '/images/lens-crypto.webp',
-    scrim: 'linear-gradient(135deg, rgba(12, 12, 32, 0.88) 0%, rgba(24, 23, 68, 0.60) 55%, rgba(75, 73, 170, 0.28) 100%)',
-    text: 'text-white',
-    sub: 'text-white/85',
-    icon: Coins,
+    icon: 'shield',
+    title: 'AES-256-GCM vault',
+    desc: 'Zero-knowledge field encryption, 2FA, and granular privacy controls — security that scales quietly.',
   },
   {
-    title: 'SIPs, Goals & Net Worth',
-    desc: 'Unify real estate, mutual funds, FDs, and liabilities in one consolidated balance sheet.',
-    bg: '#d1c9ff',
-    image: '/images/lens-networth.webp',
-    scrim: 'linear-gradient(135deg, rgba(245, 242, 255, 0.90) 0%, rgba(226, 219, 255, 0.72) 55%, rgba(209, 201, 255, 0.30) 100%)',
-    text: 'text-black',
-    sub: 'text-black/80',
-    icon: PieChart,
+    icon: 'globe',
+    title: 'Global & on-chain',
+    desc: 'Track Bitcoin, Ethereum, Polygon, and Solana public addresses alongside INR equities and real estate.',
   },
 ]
 
+const BAR_HEIGHTS = [62, 88, 47, 95, 71, 80, 58]
+const FUNNEL_ROWS = [
+  { label: 'Equities & Demat', pct: '90%' },
+  { label: 'Mutual Funds & SIP', pct: '72%' },
+  { label: 'Salary & Savings', pct: '48%' },
+  { label: 'Crypto On-Chain', pct: '34%' },
+]
+
+const STATS = [
+  { value: '3.4×', label: 'Faster statement triage' },
+  { value: '99.8%', label: 'PDF & UPI parse accuracy' },
+  { value: '12+', label: 'Indian brokers & banks' },
+  { value: '₹0', label: 'Free forever · zero hidden fees' },
+]
+
+function AscendIcon({ name }: { name: string }) {
+  const props = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: name === 'arrow' ? 2 : 1.6,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    width: 24,
+    height: 24,
+  }
+  switch (name) {
+    case 'workflow':
+      return (
+        <svg {...props}>
+          <rect x="3" y="3" width="6" height="6" rx="1.5" />
+          <rect x="15" y="15" width="6" height="6" rx="1.5" />
+          <path d="M6 9v3a3 3 0 0 0 3 3h3" />
+        </svg>
+      )
+    case 'analytics':
+      return (
+        <svg {...props}>
+          <path d="M4 19V5" />
+          <path d="M4 19h16" />
+          <path d="M8 16v-4" />
+          <path d="M13 16V8" />
+          <path d="M18 16v-7" />
+        </svg>
+      )
+    case 'leads':
+      return (
+        <svg {...props}>
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      )
+    case 'shield':
+      return (
+        <svg {...props}>
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      )
+    case 'bolt':
+      return (
+        <svg {...props}>
+          <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" />
+        </svg>
+      )
+    case 'globe':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="M2 12h20" />
+          <path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z" />
+        </svg>
+      )
+    default:
+      return (
+        <svg {...props}>
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
+        </svg>
+      )
+  }
+}
+
+const dynamicImport = new Function('u', 'return import(u)') as (url: string) => Promise<any>
+
 export function Landing() {
-  const [activeTab, setActiveTab] = useState<PreviewTab>('dashboard')
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const rootRef = useRef<HTMLDivElement | null>(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [heroVideoReady, setHeroVideoReady] = useState(false)
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
-  const starCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
+  // Staggered intersection reveal + Lenis smooth scroll
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setPrefersReducedMotion(mq.matches)
-    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
+    const root = rootRef.current
+    if (!root) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reveals = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'))
 
-  useEffect(() => {
-    const canvas = starCanvasRef.current
-    if (!canvas) return
-    const drawStars = () => {
-      const parent = canvas.parentElement
-      if (!parent) return
-      const width = parent.clientWidth
-      const height = parent.clientHeight
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      canvas.width = Math.max(1, Math.floor(width * dpr))
-      canvas.height = Math.max(1, Math.floor(height * dpr))
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, width, height)
+    if (reduced) {
+      reveals.forEach((el) => el.classList.add('in'))
+      return
+    }
 
-      // Deterministic procedural starfield (static; only the video animates the sky)
-      const count = Math.min(260, Math.max(90, Math.floor((width * height) / 4800)))
-      let seed = 1337
-      const rand = () => {
-        seed = (seed * 16807) % 2147483647
-        return (seed - 1) / 2147483646
-      }
-      for (let i = 0; i < count; i++) {
-        const x = rand() * width
-        const y = rand() * height * 0.85
-        const r = rand() > 0.86 ? 1.35 : 0.8
-        const alpha = 0.2 + rand() * 0.65
-        ctx.fillStyle = `rgba(247, 247, 248, ${alpha.toFixed(2)})`
-        ctx.beginPath()
-        ctx.arc(x, y, r, 0, Math.PI * 2)
-        ctx.fill()
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in')
+            io.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.18, rootMargin: '0px 0px -8% 0px' }
+    )
+    reveals.forEach((el) => io.observe(el))
+
+    let lenisInstance: any = null
+    let lenisRaf = 0
+    let disposed = false
+
+    dynamicImport('https://unpkg.com/lenis@1.3.23/dist/lenis.mjs')
+      .then((mod) => {
+        if (disposed) return
+        const Lenis = mod.default || mod.Lenis
+        if (!Lenis) return
+        lenisInstance = new Lenis({ duration: 1.15, smoothWheel: true, touchMultiplier: 1.5 })
+        const loop = (t: number) => {
+          if (disposed) return
+          lenisInstance.raf(t)
+          lenisRaf = requestAnimationFrame(loop)
+        }
+        lenisRaf = requestAnimationFrame(loop)
+      })
+      .catch(() => {})
+
+    return () => {
+      disposed = true
+      io.disconnect()
+      if (lenisRaf) cancelAnimationFrame(lenisRaf)
+      if (lenisInstance && typeof lenisInstance.destroy === 'function') {
+        lenisInstance.destroy()
       }
     }
-    drawStars()
-    window.addEventListener('resize', drawStars)
-    return () => window.removeEventListener('resize', drawStars)
   }, [])
 
+  // Three.js r0.143.0 Fixed WebGL Earth Scene
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    let disposed = false
+    let rafId = 0
+    let renderer: any = null
+    let onResize: (() => void) | null = null
+
+    const initScene = async () => {
+      try {
+        const [
+          THREE,
+          { EffectComposer },
+          { RenderPass },
+          { UnrealBloomPass },
+          { ShaderPass },
+          { GammaCorrectionShader },
+          { CopyShader },
+          { GLTFLoader },
+          { DRACOLoader },
+          { OrbitControls },
+        ] = await Promise.all([
+          dynamicImport('https://unpkg.com/three@0.143.0/build/three.module.js'),
+          dynamicImport('https://unpkg.com/three@0.143.0/examples/jsm/postprocessing/EffectComposer.js'),
+          dynamicImport('https://unpkg.com/three@0.143.0/examples/jsm/postprocessing/RenderPass.js'),
+          dynamicImport('https://unpkg.com/three@0.143.0/examples/jsm/postprocessing/UnrealBloomPass.js'),
+          dynamicImport('https://unpkg.com/three@0.143.0/examples/jsm/postprocessing/ShaderPass.js'),
+          dynamicImport('https://unpkg.com/three@0.143.0/examples/jsm/shaders/GammaCorrectionShader.js'),
+          dynamicImport('https://unpkg.com/three@0.143.0/examples/jsm/shaders/CopyShader.js'),
+          dynamicImport('https://unpkg.com/three@0.143.0/examples/jsm/loaders/GLTFLoader.js'),
+          dynamicImport('https://unpkg.com/three@0.143.0/examples/jsm/loaders/DRACOLoader.js'),
+          dynamicImport('https://unpkg.com/three@0.143.0/examples/jsm/controls/OrbitControls.js'),
+        ])
+
+        if (disposed) return
+
+        const hexToVec3 = (hex: string) => {
+          const c = new THREE.Color(hex)
+          return new THREE.Vector3(c.r, c.g, c.b)
+        }
+
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        let w = window.innerWidth
+        let h = window.innerHeight
+
+        renderer = new THREE.WebGL1Renderer({ canvas, antialias: true })
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+        renderer.setSize(w, h)
+        renderer.outputEncoding = THREE.sRGBEncoding
+        renderer.shadowMap.enabled = true
+        renderer.shadowMap.type = THREE.VSMShadowMap
+
+        const scene = new THREE.Scene()
+        scene.background = new THREE.Color(0x000000)
+
+        const camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 200)
+        camera.position.set(0, 0, 8)
+        camera.layers.enable(LAYERS.TORUS_SCENE)
+        camera.layers.enable(LAYERS.BLOOM_SCENE)
+        camera.layers.enable(LAYERS.ENTIRE_SCENE)
+        scene.add(camera)
+
+        const amb = new THREE.AmbientLight(0xffffff, 1.8)
+        amb.layers.set(LAYERS.ENTIRE_SCENE)
+        scene.add(amb)
+
+        const dir = new THREE.DirectionalLight(0xffffff, 0.8)
+        dir.position.set(0, 10, 2)
+        dir.layers.set(LAYERS.ENTIRE_SCENE)
+        scene.add(dir)
+
+        const torusComposer = new EffectComposer(renderer)
+        torusComposer.renderToScreen = false
+        torusComposer.addPass(new RenderPass(scene, camera))
+        torusComposer.addPass(new ShaderPass(GammaCorrectionShader))
+        torusComposer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.22, 0.2, 0))
+        torusComposer.addPass(new ShaderPass(CopyShader))
+
+        const bloomComposer = new EffectComposer(renderer)
+        bloomComposer.renderToScreen = false
+        bloomComposer.addPass(new RenderPass(scene, camera))
+        bloomComposer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.5, 0.6, 0))
+        bloomComposer.addPass(new ShaderPass(GammaCorrectionShader))
+
+        const FinalPass = {
+          uniforms: {
+            iTime: { value: 0 },
+            tDiffuse: { value: null },
+            torusTexture: { value: torusComposer.renderTarget1.texture },
+            bloomTexture: { value: bloomComposer.renderTarget1.texture },
+            haloTexture: { value: null },
+            uBg: { value: hexToVec3(CONFIG.bgColor) },
+            uFlameA: { value: hexToVec3(CONFIG.flameColor) },
+            uFlameB: { value: hexToVec3(CONFIG.flameColor2) },
+            uFlameAmt: { value: CONFIG.flameAmt },
+          },
+          vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position, 1.0); }`,
+          fragmentShader: `
+            uniform float iTime; uniform sampler2D tDiffuse; uniform sampler2D bloomTexture; uniform sampler2D torusTexture; uniform sampler2D haloTexture;
+            uniform vec3 uBg; uniform vec3 uFlameA; uniform vec3 uFlameB; uniform float uFlameAmt;
+            varying vec2 vUv;
+            vec3 warp3d(vec3 pos, float t){ float curv=.8,a=1.9,b=0.7; pos*=2.;
+              pos.x+=curv*sin(t+a*pos.y)+t*b; pos.y+=curv*cos(t+a*pos.x);
+              pos.y+=curv*sin(t+a*pos.z)+t*b; pos.z+=curv*cos(t+a*pos.y);
+              pos.z+=curv*sin(t+a*pos.x)+t*b; pos.x+=curv*cos(t+a*pos.z);
+              return 0.5+0.5*cos(pos.xyz+vec3(1,2,4)); }
+            void main(){
+              vec2 uv = 2.*vUv - 1.;
+              vec3 w = pow(warp3d(vec3(uv.x, sin(uv.y), uv.y), iTime*1.5), vec3(1.5));
+              vec3 flame = 1.5*uFlameA*w.x; flame*=w.y; flame += uFlameB*w.z;
+              flame *= smoothstep(0.25, 1., abs(uv.y));
+              float md = smoothstep(-0.7, 1., -uv.y*uv.x); flame *= md*md;
+              vec3 bg = uBg * (1.0 - 0.4 * length(uv));
+              vec3 halo = texture2D(haloTexture, vUv).xyz;
+              gl_FragColor = vec4(bg + flame*uFlameAmt + texture2D(bloomTexture, vUv).xyz + texture2D(torusTexture, vUv).xyz + texture2D(tDiffuse, vUv).xyz + halo, 1.);
+            }`,
+        }
+
+        const finalPass = new ShaderPass(FinalPass)
+        const finalComposer = new EffectComposer(renderer)
+        finalComposer.addPass(new RenderPass(scene, camera))
+        finalComposer.addPass(finalPass)
+
+        const controls = new OrbitControls(camera, renderer.domElement)
+        controls.enableDamping = true
+        controls.dampingFactor = 0.06
+        controls.enablePan = false
+        controls.enabled = false
+        controls.autoRotate = true
+        controls.autoRotateSpeed = CONFIG.autoRotate
+        controls.minDistance = 3.5
+        controls.maxDistance = 16
+        controls.target.set(0, 0, 0)
+
+        const worldGroup = new THREE.Group()
+        worldGroup.position.set(STOPS_X[0].v, STOPS_Y[0].v, 0)
+        worldGroup.scale.setScalar(STOPS_S[0].v)
+        scene.add(worldGroup)
+
+        const planetGroup = new THREE.Group()
+        planetGroup.rotation.z = CONFIG.tilt
+        worldGroup.add(planetGroup)
+
+        const cloudGroup = new THREE.Group()
+        cloudGroup.rotation.z = CONFIG.tilt
+        cloudGroup.visible = false
+        worldGroup.add(cloudGroup)
+
+        // Atmosphere Halo Billboard
+        const glowGeo = new THREE.PlaneGeometry(2, 2)
+        const glowMat = new THREE.ShaderMaterial({
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: {
+            uGlow: { value: hexToVec3(CONFIG.glowColor) },
+            uIntensity: { value: CONFIG.glowIntensity },
+          },
+          vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+          fragmentShader: `
+            uniform vec3 uGlow; uniform float uIntensity; varying vec2 vUv;
+            void main(){
+              float d = length(vUv - 0.5) * 2.0;
+              float a = pow(clamp(1.0 - d, 0.0, 1.0), 2.2);
+              gl_FragColor = vec4(uGlow * a * uIntensity, a);
+            }`,
+        })
+        const glowMesh = new THREE.Mesh(glowGeo, glowMat)
+        glowMesh.scale.setScalar(CONFIG.planetRadius * 2.3)
+        glowMesh.layers.set(LAYERS.ENTIRE_SCENE)
+        worldGroup.add(glowMesh)
+
+        const resVec = new THREE.Vector2(w, h)
+        const planetTime = { value: 0 }
+        const cloudTime = { value: 0 }
+        const starTime = { value: 0 }
+        const markerTime = { value: 0 }
+
+        // Ambient Atmosphere Motes
+        const atmoGeo = new THREE.BufferGeometry()
+        const atmoPos = new Float32Array(CONFIG.atmoCount * 3)
+        const atmoSizes = new Float32Array(CONFIG.atmoCount)
+        const atmoSeeds = new Float32Array(CONFIG.atmoCount)
+        for (let i = 0; i < CONFIG.atmoCount; i++) {
+          atmoPos[i * 3] = Math.random() * 2 - 1
+          atmoPos[i * 3 + 1] = Math.random() * 2 - 1
+          atmoPos[i * 3 + 2] = Math.random() * 2 - 1
+          atmoSizes[i] = CONFIG.atmoSize * (0.4 + Math.random())
+          atmoSeeds[i] = Math.random() * 100
+        }
+        atmoGeo.setAttribute('position', new THREE.BufferAttribute(atmoPos, 3))
+        atmoGeo.setAttribute('size', new THREE.BufferAttribute(atmoSizes, 1))
+        atmoGeo.setAttribute('seed', new THREE.BufferAttribute(atmoSeeds, 1))
+        const atmoMat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          depthTest: false,
+          blending: THREE.AdditiveBlending,
+          uniforms: {
+            uTime: { value: 0 },
+            uRes: { value: resVec },
+            uColor: { value: hexToVec3(CONFIG.atmoColor) },
+          },
+          vertexShader: `
+            attribute float size; attribute float seed; uniform float uTime; uniform vec2 uRes;
+            varying float vA;
+            vec3 warp(vec3 p, float t){ float c=0.9,a=1.9,b=0.02,s=0.05; p*=2.;
+              p.x+=c*sin(s*t+a*p.y)+t*b; p.y+=c*cos(s*t+a*p.x); p.y+=c*sin(s*t+a*p.z)+t*b;
+              p.z+=c*cos(s*t+a*p.y); p.z+=c*sin(s*t+a*p.x)+t*b; p.x+=c*cos(s*t+a*p.z);
+              return cos(p+vec3(1,2,4)); }
+            void main(){
+              vec3 v = position*4.0 + warp(position, uTime)*1.2;
+              vec4 mv = modelViewMatrix * vec4(v, 1.0);
+              float r = length(v); float farF = 1.0 - smoothstep(5.0, 6.5, r); float nearF = smoothstep(0.0, 0.5, -mv.z);
+              vA = farF * nearF;
+              gl_PointSize = size * uRes.y / 900.0 / -mv.z; gl_PointSize = max(gl_PointSize, 1.0);
+              gl_Position = projectionMatrix * mv;
+            }`,
+          fragmentShader: `
+            uniform vec3 uColor; varying float vA;
+            void main(){ vec2 p = gl_PointCoord - 0.5; float l = length(p); if (l > 0.5) discard;
+              float tex = smoothstep(0.5, 0.0, l); gl_FragColor = vec4(uColor * tex, tex * vA * 0.55); }`,
+        })
+        const atmoPoints = new THREE.Points(atmoGeo, atmoMat)
+        atmoPoints.layers.set(LAYERS.ENTIRE_SCENE)
+        atmoPoints.frustumCulled = false
+        atmoPoints.onBeforeRender = () => {
+          const t = performance.now() * 0.001
+          atmoMat.uniforms.uTime.value = t * CONFIG.atmoSpeed * 8
+          finalPass.uniforms.iTime.value = t
+          atmoPoints.position.copy(camera.position)
+        }
+        scene.add(atmoPoints)
+
+        // Starfield
+        const starGeo = new THREE.BufferGeometry()
+        const starPos = new Float32Array(CONFIG.starCount * 3)
+        const starSeeds = new Float32Array(CONFIG.starCount)
+        const starBright = new Float32Array(CONFIG.starCount)
+        for (let i = 0; i < CONFIG.starCount; i++) {
+          const u = Math.random()
+          const v = Math.random()
+          const theta = 2 * Math.PI * u
+          const phi = Math.acos(2 * v - 1)
+          const r = 90
+          starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta)
+          starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta)
+          starPos[i * 3 + 2] = r * Math.cos(phi)
+          starSeeds[i] = Math.random() * 100
+          starBright[i] = 0.35 + Math.random() * 0.65
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3))
+        starGeo.setAttribute('seed', new THREE.BufferAttribute(starSeeds, 1))
+        starGeo.setAttribute('bright', new THREE.BufferAttribute(starBright, 1))
+        const starMat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          depthTest: true,
+          blending: THREE.AdditiveBlending,
+          uniforms: {
+            uTime: starTime,
+            uSize: { value: CONFIG.starSize },
+            uFlicker: { value: CONFIG.starFlicker },
+            uColor: { value: hexToVec3(CONFIG.starColor) },
+            uRes: { value: resVec },
+          },
+          vertexShader: `
+            attribute float seed; attribute float bright;
+            uniform float uTime; uniform float uSize; uniform float uFlicker; uniform vec2 uRes;
+            varying float vTw;
+            void main(){
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              float tw = 0.6 + 0.4 * sin(uTime * uFlicker + seed);
+              vTw = bright * tw;
+              gl_PointSize = max(uSize * uRes.y / 900.0 * (90.0 / max(-mv.z, 1.0)), 1.0);
+              gl_Position = projectionMatrix * mv;
+            }`,
+          fragmentShader: `
+            uniform vec3 uColor; varying float vTw;
+            void main(){
+              vec2 p = gl_PointCoord - 0.5; float l = length(p); if (l > 0.5) discard;
+              float core = smoothstep(0.5, 0.0, l);
+              gl_FragColor = vec4(uColor, core * vTw);
+            }`,
+        })
+        const starPoints = new THREE.Points(starGeo, starMat)
+        starPoints.layers.set(LAYERS.ENTIRE_SCENE)
+        starPoints.frustumCulled = false
+        scene.add(starPoints)
+
+        // Cloud shells
+        const texLoader = new THREE.TextureLoader()
+        texLoader.setCrossOrigin('anonymous')
+        const cloudTex = texLoader.load(PLANET_CLOUDS_PNG)
+        cloudTex.wrapS = cloudTex.wrapT = THREE.RepeatWrapping
+        cloudTex.repeat.set(5, 5)
+
+        const cloudLayers = [
+          { h: CONFIG.cloud1Height, o: CONFIG.cloud1Opacity, s: CONFIG.cloud1Spin, ry: 0.0, phase: 0.0 },
+          { h: CONFIG.cloud2Height, o: CONFIG.cloud2Opacity, s: CONFIG.cloud2Spin, ry: 2.2, phase: 13.0 },
+          { h: CONFIG.cloud3Height, o: CONFIG.cloud3Opacity, s: CONFIG.cloud3Spin, ry: 4.3, phase: 27.0 },
+        ]
+        const cloudMeshes: { mesh: any; spin: number }[] = []
+        cloudLayers.forEach((layer) => {
+          const geo = new THREE.SphereGeometry(CONFIG.planetRadius * layer.h, 64, 64)
+          const mat = new THREE.MeshStandardMaterial({
+            map: cloudTex,
+            transparent: true,
+            depthWrite: false,
+          })
+          mat.onBeforeCompile = (shader: any) => {
+            shader.uniforms.uTime = cloudTime
+            shader.uniforms.noiseScale = { value: 20 }
+            shader.uniforms.uSpeedX = { value: 1 }
+            shader.uniforms.uSpeedY = { value: 2 }
+            shader.uniforms.uSpeedZ = { value: 2 }
+            shader.uniforms.uOpacity = { value: layer.o }
+            shader.uniforms.uPhase = { value: layer.phase }
+            shader.vertexShader = 'varying vec2 vCloudUv;\n' + shader.vertexShader
+            shader.vertexShader = shader.vertexShader.replace(
+              'void main() {',
+              'void main() {\nvCloudUv = uv;'
+            )
+            shader.fragmentShader =
+              `uniform float uTime; uniform float noiseScale; uniform float uSpeedX; uniform float uSpeedY; uniform float uSpeedZ; uniform float uOpacity; uniform float uPhase; varying vec2 vCloudUv;\n${SNOISE}\n` +
+              shader.fragmentShader
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <dithering_fragment>',
+              `#include <dithering_fragment>
+              gl_FragColor.rgb = vec3(1.0);
+              float cloudNoise = snoise(vec3(vCloudUv.x * noiseScale + uTime * uSpeedX + uPhase, vCloudUv.y * noiseScale - uTime * uSpeedY + uPhase, uTime * uSpeedZ + uPhase));
+              float cloudNdv = max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0);
+              float cloudEdge = pow(1.0 - cloudNdv, 3.0);
+              float cloudMod = mix(cloudNoise, 1.0, cloudEdge);
+              float cloudNdl = dot(normalize(vNormal), normalize(vec3(-0.9, 0.18, 0.4)));
+              float cloudDay = 1.0 - smoothstep(0.30, -0.30, cloudNdl) * 0.9;
+              gl_FragColor.a *= cloudMod * uOpacity * cloudDay;`
+            )
+          }
+          const mesh = new THREE.Mesh(geo, mat)
+          mesh.rotation.y = layer.ry
+          mesh.renderOrder = 2
+          mesh.layers.set(LAYERS.ENTIRE_SCENE)
+          cloudGroup.add(mesh)
+          cloudMeshes.push({ mesh, spin: layer.s })
+        })
+
+        // GLTF + DRACO Planet Load
+        const dracoLoader = new DRACOLoader()
+        dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.5/')
+        const gltfLoader = new GLTFLoader()
+        gltfLoader.setDRACOLoader(dracoLoader)
+        gltfLoader.setCrossOrigin('anonymous')
+
+        let planetLoadedAt = 0
+        const ENTRY_DUR = 1.9
+        const ENTRY_START_Y = -6.5
+
+        gltfLoader.load(PLANET_LIGHTS_GLB, (lightsGltf: any) => {
+          if (disposed) return
+          let nightTex: any = null
+          lightsGltf.scene.traverse((obj: any) => {
+            if (obj.isMesh && obj.material && obj.material.map && !nightTex) {
+              nightTex = obj.material.map
+            }
+          })
+
+          gltfLoader.load(PLANET_GLB, (planetGltf: any) => {
+            if (disposed) return
+            let planetMesh: any = null
+            planetGltf.scene.traverse((obj: any) => {
+              if (obj.isMesh && !planetMesh) planetMesh = obj
+            })
+            if (!planetMesh) return
+
+            planetMesh.geometry.computeBoundingSphere()
+            const r = planetMesh.geometry.boundingSphere?.radius || 1
+            const scaleFactor = CONFIG.planetRadius / r
+            planetMesh.scale.setScalar(scaleFactor)
+
+            const mat = planetMesh.material.clone()
+            mat.metalness = 0
+            mat.roughness = 1
+            mat.envMapIntensity = 0
+            mat.onBeforeCompile = (shader: any) => {
+              shader.uniforms.time = planetTime
+              shader.uniforms.noiseScale = { value: 30 }
+              shader.uniforms.speedX = { value: 1.5 }
+              shader.uniforms.speedY = { value: 2.0 }
+              shader.uniforms.speedZ = { value: 2.5 }
+              shader.uniforms.rimColor = { value: hexToVec3(CONFIG.rimColor) }
+              shader.uniforms.rimPower = { value: CONFIG.rimPower }
+              shader.uniforms.nightBlendTexture = { value: nightTex }
+              shader.uniforms.nightLights = { value: CONFIG.nightLights }
+              shader.uniforms.terrainDepth = { value: CONFIG.terrainDepth }
+              shader.uniforms.terrainShade = { value: CONFIG.terrainShade }
+              shader.uniforms.oceanGlint = { value: CONFIG.oceanGlint }
+              shader.uniforms.oceanDeep = { value: CONFIG.oceanDeep }
+              shader.uniforms.oceanFlow = { value: CONFIG.oceanFlow }
+              shader.uniforms.oceanFlowSpeed = { value: CONFIG.oceanFlowSpeed }
+              shader.uniforms.oceanFlowScale = { value: CONFIG.oceanFlowScale }
+
+              shader.vertexShader = 'varying vec2 vCustomUv;\n' + shader.vertexShader
+              shader.vertexShader = shader.vertexShader.replace(
+                'void main() {',
+                'void main() {\nvCustomUv = uv;'
+              )
+              shader.fragmentShader =
+                `uniform float time; uniform float noiseScale; uniform float speedX; uniform float speedY; uniform float speedZ; uniform vec3 rimColor; uniform float rimPower; uniform sampler2D nightBlendTexture; uniform float nightLights; uniform float terrainDepth; uniform float terrainShade; uniform float oceanGlint; uniform float oceanDeep; uniform float oceanFlow; uniform float oceanFlowSpeed; uniform float oceanFlowScale; varying vec2 vCustomUv;\n${SNOISE}\n` +
+                shader.fragmentShader
+              shader.fragmentShader = shader.fragmentShader.replace(
+                '#include <dithering_fragment>',
+                `#include <dithering_fragment>
+                vec3 normalizedNormal = normalize(vNormal);
+                vec3 viewDir = normalize(vViewPosition);
+                float rim = 1.0 - max(dot(viewDir, normalizedNormal), 0.0);
+                rim = pow(rim, rimPower); rim = pow(rim, 1.5); rim *= 0.7;
+                vec3 currentColor = gl_FragColor.rgb;
+                float blueDom = currentColor.b - max(currentColor.r, currentColor.g);
+                float waterMask = clamp(smoothstep(-0.005, 0.03, blueDom), 0.0, 1.0);
+                float shimmer = snoise(vec3(vCustomUv.x * noiseScale + time * speedX, vCustomUv.y * noiseScale - time * speedY, time * speedZ));
+                gl_FragColor.rgb += waterMask * shimmer * 0.025;
+                float fT = time * oceanFlowSpeed * 4.0;
+                float fS = 4.0 * oceanFlowScale;
+                float warp = snoise(vec3(vCustomUv.x * fS - fT * 0.5, vCustomUv.y * fS + fT * 0.4, fT * 0.5));
+                float flow = snoise(vec3(vCustomUv.x * fS * 2.0 + fT * 0.6 + warp, vCustomUv.y * fS * 2.0 - fT * 0.5, fT * 0.7));
+                flow = warp * 0.6 + flow * 0.4;
+                gl_FragColor.rgb += waterMask * flow * 0.12 * oceanFlow;
+                gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.01, 0.06, 0.16), waterMask * oceanDeep);
+                vec3 finalColor = mix(gl_FragColor.rgb, rimColor, rim);
+                gl_FragColor = vec4(finalColor, 1.0);
+                vec3 surfPos = -vViewPosition;
+                float terrH = dot(texture2D(map, vCustomUv).rgb, vec3(0.299, 0.587, 0.114));
+                vec3 sigX = dFdx(surfPos), sigY = dFdy(surfPos);
+                vec3 vR1 = cross(sigY, normalizedNormal), vR2 = cross(normalizedNormal, sigX);
+                float fDet = dot(sigX, vR1);
+                vec3 vGrad = sign(fDet) * (dFdx(terrH) * vR1 + dFdy(terrH) * vR2);
+                vec3 bumpedNormal = normalize(abs(fDet) * normalizedNormal - terrainDepth * vGrad);
+                vec3 shadeNormal = mix(bumpedNormal, normalizedNormal, waterMask);
+                vec3 cityLights = texture2D(nightBlendTexture, vCustomUv).rgb * gl_FragColor.rgb * nightLights;
+                vec3 viewSunDir = normalize(vec3(-0.9, 0.18, 0.4));
+                float ndl = dot(normalizedNormal, viewSunDir);
+                float dayAmt = smoothstep(-0.05, 0.35, ndl);
+                float relief = dot(shadeNormal, viewSunDir) - ndl;
+                gl_FragColor.rgb *= clamp(1.0 + relief * terrainShade * dayAmt, 0.55, 1.6);
+                float nightFactor = smoothstep(0.18, -0.30, ndl);
+                float lightsFactor = smoothstep(0.30, -0.35, ndl);
+                gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * 0.08, nightFactor);
+                gl_FragColor.rgb += cityLights * lightsFactor;
+                vec3 halfDir = normalize(viewSunDir + viewDir);
+                float ripple = snoise(vec3(vCustomUv * 240.0, time * 4.0));
+                float ndh = max(dot(normalizedNormal, halfDir) + ripple * 0.02, 0.0);
+                float glint = pow(ndh, 140.0);
+                gl_FragColor.rgb += glint * waterMask * dayAmt * oceanGlint * vec3(1.0, 0.97, 0.88);`
+              )
+            }
+            planetMesh.material = mat
+            planetMesh.layers.set(LAYERS.ENTIRE_SCENE)
+            planetGroup.add(planetMesh)
+            cloudGroup.visible = true
+            planetLoadedAt = performance.now() * 0.001
+
+            // Sample golden radar-ping land markers
+            try {
+              const baseImg = mat.map?.image
+              if (baseImg && baseImg.width && baseImg.height) {
+                const c2d = document.createElement('canvas')
+                c2d.width = baseImg.width
+                c2d.height = baseImg.height
+                const ctx = c2d.getContext('2d')
+                if (ctx) {
+                  ctx.drawImage(baseImg, 0, 0)
+                  const imgData = ctx.getImageData(0, 0, c2d.width, c2d.height).data
+                  const geom = planetMesh.geometry
+                  const posAttr = geom.attributes.position
+                  const uvAttr = geom.attributes.uv
+                  const idx = geom.index
+                  const triCount = idx ? idx.count / 3 : posAttr.count / 3
+                  const areas = new Float32Array(triCount)
+                  let totalArea = 0
+                  const va = new THREE.Vector3()
+                  const vb = new THREE.Vector3()
+                  const vc = new THREE.Vector3()
+                  const ab = new THREE.Vector3()
+                  const ac = new THREE.Vector3()
+
+                  for (let t = 0; t < triCount; t++) {
+                    const i0 = idx ? idx.getX(t * 3) : t * 3
+                    const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1
+                    const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2
+                    va.fromBufferAttribute(posAttr, i0)
+                    vb.fromBufferAttribute(posAttr, i1)
+                    vc.fromBufferAttribute(posAttr, i2)
+                    ab.subVectors(vb, va)
+                    ac.subVectors(vc, va)
+                    totalArea += ab.cross(ac).length() * 0.5
+                    areas[t] = totalArea
+                  }
+
+                  const mPositions: number[] = []
+                  const mSeeds: number[] = []
+                  let attempts = 0
+                  while (mSeeds.length < CONFIG.markerCount && attempts < 6000) {
+                    attempts++
+                    const target = Math.random() * totalArea
+                    let lo = 0
+                    let hi = triCount - 1
+                    while (lo < hi) {
+                      const mid = (lo + hi) >> 1
+                      if (areas[mid] < target) lo = mid + 1
+                      else hi = mid
+                    }
+                    const i0 = idx ? idx.getX(lo * 3) : lo * 3
+                    const i1 = idx ? idx.getX(lo * 3 + 1) : lo * 3 + 1
+                    const i2 = idx ? idx.getX(lo * 3 + 2) : lo * 3 + 2
+                    let r1 = Math.random()
+                    let r2 = Math.random()
+                    if (r1 + r2 > 1) {
+                      r1 = 1 - r1
+                      r2 = 1 - r2
+                    }
+                    const r0 = 1 - r1 - r2
+                    const u = uvAttr.getX(i0) * r0 + uvAttr.getX(i1) * r1 + uvAttr.getX(i2) * r2
+                    const v = uvAttr.getY(i0) * r0 + uvAttr.getY(i1) * r1 + uvAttr.getY(i2) * r2
+                    const px = clamp(Math.floor((u % 1 + 1) % 1 * c2d.width), 0, c2d.width - 1)
+                    const py = clamp(Math.floor((1 - ((v % 1 + 1) % 1)) * c2d.height), 0, c2d.height - 1)
+                    const off = (py * c2d.width + px) * 4
+                    const cr = imgData[off]
+                    const cg = imgData[off + 1]
+                    const cb = imgData[off + 2]
+                    if (cb > cr + 6 && cb > cg + 6) continue
+
+                    va.fromBufferAttribute(posAttr, i0)
+                    vb.fromBufferAttribute(posAttr, i1)
+                    vc.fromBufferAttribute(posAttr, i2)
+                    const p = new THREE.Vector3()
+                      .addScaledVector(va, r0)
+                      .addScaledVector(vb, r1)
+                      .addScaledVector(vc, r2)
+                      .multiplyScalar(1.012)
+                    mPositions.push(p.x, p.y, p.z)
+                    mSeeds.push(Math.random())
+                  }
+
+                  if (mSeeds.length > 0) {
+                    const mGeo = new THREE.BufferGeometry()
+                    mGeo.setAttribute('position', new THREE.Float32BufferAttribute(mPositions, 3))
+                    mGeo.setAttribute('seed', new THREE.Float32BufferAttribute(mSeeds, 1))
+                    const mMat = new THREE.ShaderMaterial({
+                      transparent: true,
+                      depthTest: true,
+                      depthWrite: false,
+                      blending: THREE.AdditiveBlending,
+                      uniforms: {
+                        uTime: markerTime,
+                        uColor: { value: hexToVec3(CONFIG.markerColor) },
+                        uSize: { value: CONFIG.markerSize },
+                        uSpeed: { value: CONFIG.markerSpeed },
+                        uRes: { value: resVec },
+                      },
+                      vertexShader: `
+                        attribute float seed; uniform float uSize; uniform vec2 uRes;
+                        varying float vSeed; varying float vFade;
+                        void main(){
+                          vSeed = seed;
+                          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                          vec3 vn = normalize(normalMatrix * normalize(position));
+                          vec3 vd = normalize(-mv.xyz);
+                          vFade = smoothstep(0.15, 0.5, dot(vn, vd));
+                          gl_PointSize = max(uSize * uRes.y / 900.0 * (7.0 / max(-mv.z, 1.0)), 2.0);
+                          gl_Position = projectionMatrix * mv;
+                        }`,
+                      fragmentShader: `
+                        uniform vec3 uColor; uniform float uTime; uniform float uSpeed;
+                        varying float vSeed; varying float vFade;
+                        void main(){
+                          if (vFade <= 0.001) discard;
+                          vec2 p = gl_PointCoord - 0.5;
+                          float d = length(p) * 2.0;
+                          if (d > 1.0) discard;
+                          float core = smoothstep(0.30, 0.0, d) * 1.2;
+                          float ph = fract(uTime * uSpeed + vSeed);
+                          float ring = smoothstep(0.07, 0.0, abs(d - ph)) * (1.0 - ph);
+                          gl_FragColor = vec4(uColor, clamp(core + ring, 0.0, 1.0) * vFade);
+                        }`,
+                    })
+                    const markers = new THREE.Points(mGeo, mMat)
+                    markers.layers.set(LAYERS.ENTIRE_SCENE)
+                    planetMesh.add(markers)
+                  }
+                }
+              }
+            } catch {
+              // Ignore CORS canvas taint if texture origin restricts getImageData
+            }
+          })
+        })
+
+        onResize = () => {
+          w = window.innerWidth
+          h = window.innerHeight
+          camera.aspect = w / h
+          camera.updateProjectionMatrix()
+          const dpr = Math.min(window.devicePixelRatio || 1, 2)
+          renderer.setPixelRatio(dpr)
+          renderer.setSize(w, h)
+          torusComposer.setSize(w, h)
+          bloomComposer.setSize(w, h)
+          finalComposer.setSize(w, h)
+          resVec.set(w, h)
+        }
+        window.addEventListener('resize', onResize, { passive: true })
+
+        let prev = performance.now() * 0.001
+        let curP = 0
+        let curX = STOPS_X[0].v
+        let curY = STOPS_Y[0].v
+        let curS = STOPS_S[0].v
+        let spinPhase = 0
+
+        const animate = () => {
+          if (disposed) return
+          rafId = requestAnimationFrame(animate)
+          const now = performance.now() * 0.001
+          const dt = Math.min(0.05, Math.max(0.001, now - prev))
+          prev = now
+
+          planetTime.value += dt / 12
+          cloudTime.value += dt / 20
+          starTime.value += dt
+          markerTime.value += dt
+          spinPhase += dt * CONFIG.spin
+
+          cloudMeshes.forEach((c) => {
+            c.mesh.rotation.y += dt * c.spin
+          })
+
+          const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+          const pTarget = clamp(window.scrollY / maxScroll, 0, 1)
+          curP += (pTarget - curP) * Math.min(1, dt * 4.5)
+
+          const sideScale = clamp(window.innerWidth / 1200, 0.5, 1)
+          const k = Math.min(1, dt * 3.2)
+          curX += (sample(STOPS_X, curP) * sideScale - curX) * k
+          curY += (sample(STOPS_Y, curP) - curY) * k
+          curS += (sample(STOPS_S, curP) - curS) * k
+
+          let entryY = 0
+          if (!reduced && planetLoadedAt > 0) {
+            const elapsed = clamp((now - planetLoadedAt) / ENTRY_DUR, 0, 1)
+            const eased = 1 - Math.pow(1 - elapsed, 3)
+            entryY = ENTRY_START_Y * (1 - eased)
+          }
+
+          worldGroup.position.set(curX, curY + entryY, 0)
+          worldGroup.scale.setScalar(curS)
+          planetGroup.rotation.y = CONFIG.initRotation + spinPhase + curP * Math.PI * 1.6
+          glowMesh.quaternion.copy(camera.quaternion)
+
+          controls.update()
+          camera.layers.set(LAYERS.TORUS_SCENE)
+          torusComposer.render()
+          camera.layers.set(LAYERS.BLOOM_SCENE)
+          bloomComposer.render()
+          camera.layers.set(LAYERS.ENTIRE_SCENE)
+          finalComposer.render()
+        }
+        animate()
+      } catch {
+        // Fallback silently to dark background if WebGL/CDN fails
+      }
+    }
+
+    initScene()
+
+    return () => {
+      disposed = true
+      if (rafId) cancelAnimationFrame(rafId)
+      if (onResize) window.removeEventListener('resize', onResize)
+      if (renderer) renderer.dispose()
+    }
+  }, [])
+
+  const year = new Date().getFullYear()
+
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#0f1011] text-white selection:bg-[#847dff]/30 selection:text-white">
-      <ScrollProgressLine />
+    <div ref={rootRef} className="ascend-landing">
+      {/* Fixed Full-Viewport 3D WebGL Earth */}
+      <canvas ref={canvasRef} className="planet-canvas" aria-hidden="true" />
 
-      {/* Sticky Glassmorphic Origin-Style Navigation */}
-      <header className="sticky top-0 z-40 backdrop-blur-[24px] bg-[#0f1011]/75 border-b border-white/[0.08]">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link to="/" aria-label="WealthGuard AI Home">
-            <BrandLogo size="sm" badge="Private" />
-          </Link>
+      <div className="page" id="top">
+        {/* SECTION 1 · HERO */}
+        <header className="hero">
+          <nav className="nav" aria-label="Primary navigation">
+            <Link to="/" aria-label="WealthGuard AI Home" className="inline-flex items-center">
+              <BrandLogo size="sm" badge="Private" />
+            </Link>
 
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-2.5">
-            {[
-              { label: 'PRODUCTS', href: '#modules' },
-              { label: 'PREVIEW', href: '#showcase-preview' },
-              { label: 'ECOSYSTEM', href: '#ecosystem' },
-            ].map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                className="px-3 py-2 rounded-[8px] bg-white/[0.08] border border-white/[0.15] hover:bg-white/[0.14] font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-white transition-colors duration-200"
-              >
-                {item.label}
-              </a>
-            ))}
-            <Link
-              to="/privacy"
-              className="px-3 py-2 rounded-[8px] border border-white/60 hover:bg-white/[0.08] font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-white transition-colors duration-200"
-            >
-              PRIVACY
-            </Link>
-          </nav>
+            <div className="nav-links">
+              <a href="#features">Features</a>
+              <a href="#solutions">Showcase</a>
+              <a href="#ecosystem">Ecosystem</a>
+              <Link to="/privacy">Security</Link>
+            </div>
 
-          <div className="flex items-center gap-2 sm:gap-4">
-            <Link
-              to="/login"
-              className="hidden sm:inline-block text-sm text-[#9f9fa0] hover:text-white transition-colors duration-200"
-            >
-              Log In
-            </Link>
-            <Link
-              to="/register"
-              className="inline-flex items-center gap-1.5 sm:gap-2 bg-white text-black hover:bg-[#f5f5f7] rounded-[8px] px-3 py-2 sm:px-[18px] sm:py-[10px] text-xs sm:text-sm font-medium sm:font-normal transition-colors duration-200 shrink-0"
-            >
-              <span>Get Started</span>
-              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="md:hidden w-9 h-9 rounded-[8px] bg-white/[0.08] border border-white/[0.15] flex items-center justify-center text-white"
-            >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-white/[0.08] bg-[#0f1011]/95 backdrop-blur-xl px-4 py-3 space-y-2">
-            {[
-              { label: 'PRODUCTS', href: '#modules' },
-              { label: 'PREVIEW', href: '#showcase-preview' },
-              { label: 'ECOSYSTEM', href: '#ecosystem' },
-            ].map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-lg bg-white/[0.05] font-mono text-xs uppercase tracking-[0.08em] text-white"
-              >
-                {item.label}
-              </a>
-            ))}
-            <div className="flex items-center gap-2 pt-1">
-              <Link
-                to="/privacy"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 text-center px-3 py-2 rounded-lg border border-white/20 font-mono text-xs uppercase tracking-[0.08em] text-white"
-              >
-                PRIVACY
-              </Link>
+            <div className="flex items-center gap-2 sm:gap-3">
               <Link
                 to="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 text-center px-3 py-2 rounded-lg border border-white/20 text-xs font-medium text-white"
+                className="hidden sm:inline-block text-sm font-medium text-[#9aa6c4] hover:text-[#f3f6ff] transition-colors"
               >
                 Log In
               </Link>
+              <Link to="/register" className="btn btn-ghost">
+                Sign Up
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
+                className="md:hidden w-9 h-9 rounded-full border border-white/15 bg-white/5 flex items-center justify-center text-white"
+              >
+                {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
             </div>
-          </div>
-        )}
-      </header>
+          </nav>
 
-      <main id="main-content">
-        {/* Section 1: Royal Violet Starfield & Glowing Planet Rim Hero */}
-        <section className="relative overflow-hidden border-b border-white/[0.08] bg-[#000000]">
-          {/* Procedural Static Starfield Canvas */}
-          <canvas
-            ref={starCanvasRef}
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full pointer-events-none select-none"
-          />
-
-          {/* Violet Planet Rim Fallback / Mobile Glow */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[420px] sm:h-[540px] pointer-events-none select-none"
-            style={{
-              background:
-                'radial-gradient(ellipse 95% 65% at 50% -8%, rgba(160, 32, 255, 0.42) 0%, rgba(147, 18, 255, 0.22) 38%, rgba(0, 0, 0, 0) 72%)',
-            }}
-          />
-
-          {/* Desktop Screen-Blended Violet Planet Rim Video */}
-          {!prefersReducedMotion && (
-            <video
-              autoPlay
-              loop
-              muted
-              playsInline
-              onCanPlay={() => setHeroVideoReady(true)}
-              aria-hidden="true"
-              className={`hidden md:block absolute inset-x-0 top-0 w-full h-[640px] object-cover object-top pointer-events-none select-none mix-blend-screen transition-opacity duration-[800ms] ${
-                heroVideoReady ? 'opacity-100' : 'opacity-0'
-              }`}
-              src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/e859f229-8ebd-43fb-a5a0-58006ba75327.mp4"
-            />
+          {mobileMenuOpen && (
+            <div className="md:hidden mx-5 mb-2 rounded-2xl bg-[#0c1226]/90 backdrop-blur-xl border border-white/15 p-4 space-y-2">
+              <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm text-[#9aa6c4] hover:text-white">
+                Features
+              </a>
+              <a href="#solutions" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm text-[#9aa6c4] hover:text-white">
+                Showcase
+              </a>
+              <a href="#ecosystem" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm text-[#9aa6c4] hover:text-white">
+                Ecosystem
+              </a>
+              <Link to="/privacy" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm text-[#9aa6c4] hover:text-white">
+                Security
+              </Link>
+              <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm font-semibold text-[#5df0a8]">
+                Log In
+              </Link>
+            </div>
           )}
 
-          <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 sm:pt-24 sm:pb-12 text-center space-y-6">
-            {/* Promo Eyebrow Badge */}
-            <div className="inline-flex items-center px-4 sm:px-8 py-2 sm:py-2.5 rounded-full bg-white/[0.08] border border-[#9312ff]/40 font-mono text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#f7f7f8] backdrop-blur-md">
-              FREE FOREVER · ZERO HIDDEN FEES · PRIVATE WEALTH OS
-            </div>
-
-            {/* Oversized Serif Display Headline */}
-            <h1 className="font-display-serif font-light text-[40px] sm:text-7xl lg:text-[92px] leading-[0.96] sm:leading-[0.94] tracking-tight text-[#f7f7f8] max-w-4xl mx-auto">
-              <em
-                className="italic font-normal bg-clip-text text-transparent"
-                style={{
-                  backgroundImage: 'linear-gradient(135deg, #f7f7f8 0%, #d4a6ff 45%, #9312ff 100%)',
-                }}
-              >
-                Own
-              </em>{' '}
-              your wealth with quiet precision.
+          <div className="hero-inner">
+            <h1 className="hero-title" data-reveal style={{ '--rd': '60ms' } as CSSProperties}>
+              Own Wealth,
+              <br />
+              Not <em>Spreadsheets</em>
             </h1>
-
-            <p className="text-base sm:text-lg font-light text-[#8b8988] leading-[1.5] max-w-[560px] mx-auto">
-              Consolidate Salary &amp; Savings accounts, Indian Demat brokers like Angel One, Dhan &amp; Upstox, and Crypto wallets in one nocturnal financial gallery.
+            <p className="hero-sub" data-reveal style={{ '--rd': '180ms' } as CSSProperties}>
+              Unify Indian Demat brokers, Slice &amp; HDFC bank PDFs, monthly SIPs, and crypto wallets — all in one AI-powered private wealth command center.
             </p>
+            <div className="hero-actions" data-reveal style={{ '--rd': '300ms' } as CSSProperties}>
+              <Link to="/register" className="btn btn-primary">
+                <span>Start Free Right Now</span>
+                <AscendIcon name="arrow" />
+              </Link>
+              <a href="#solutions" className="btn btn-outline">
+                Explore Platform
+              </a>
+            </div>
+          </div>
 
-            {/* Royal Violet Primary CTA */}
-            <div className="max-w-xl mx-auto pt-2">
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-2 text-white rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-all duration-200 hover:shadow-[0_0_26px_rgba(147,18,255,0.55)]"
-                  style={{
-                    background: 'linear-gradient(135deg, #a020ff 0%, #7a1cf8 100%)',
-                  }}
-                >
-                  <span>Start Free Workspace</span>
-                  <ArrowRight className="w-4 h-4" />
+          <div id="ecosystem" className="logos" data-reveal style={{ '--rd': '420ms' } as CSSProperties}>
+            <p className="logos-label">Connected to India&apos;s leading financial platforms</p>
+            <div className="logos-row">
+              {['Angel One', 'Zerodha', 'Groww', 'HDFC Bank', 'Slice', 'CoinDCX'].map((brand) => (
+                <span key={brand} className="logo">
+                  {brand}
+                </span>
+              ))}
+            </div>
+          </div>
+        </header>
+
+        {/* SECTION 2 · FEATURES */}
+        <section className="section features" id="features">
+          <div className="section-head">
+            <span className="eyebrow" data-reveal>
+              Everything in orbit
+            </span>
+            <h2 data-reveal style={{ '--rd': '80ms' } as CSSProperties}>
+              One platform to run your entire net worth
+            </h2>
+            <p data-reveal style={{ '--rd': '160ms' } as CSSProperties}>
+              Stop stitching spreadsheets together. WealthGuard unifies broker sync, bank PDF parsing, and AI intelligence into one glass surface.
+            </p>
+          </div>
+
+          <div className="feature-grid">
+            {FEATURES.map((f, idx) => (
+              <div
+                key={f.title}
+                className="ascend-card"
+                data-reveal
+                style={{ '--rd': `${idx * 90}ms` } as CSSProperties}
+              >
+                <div className="card-icon">
+                  <AscendIcon name={f.icon} />
+                </div>
+                <h3>{f.title}</h3>
+                <p>{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* SECTION 3 · SHOWCASE + STATS */}
+        <section className="section showcase" id="solutions">
+          <div className="showcase-grid">
+            <div className="showcase-copy">
+              <span className="eyebrow" data-reveal>
+                Built for momentum
+              </span>
+              <h2 data-reveal style={{ '--rd': '90ms' } as CSSProperties}>
+                See your entire net worth move in real time
+              </h2>
+              <p data-reveal style={{ '--rd': '180ms' } as CSSProperties}>
+                Every rupee, every holding, every SIP — rendered live. WealthGuard gives you the altitude to spot overspending and the clarity to compound faster.
+              </p>
+              <div data-reveal style={{ '--rd': '270ms' } as CSSProperties}>
+                <Link to="/register" className="btn btn-primary">
+                  <span>Open Dashboard</span>
+                  <AscendIcon name="arrow" />
                 </Link>
-                <a
-                  href="#showcase-preview"
-                  className="inline-flex items-center gap-2 border border-white/25 bg-white/[0.04] text-[#f7f7f8] hover:bg-white/[0.1] rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-colors duration-200"
-                >
-                  <span>Explore Product</span>
-                </a>
               </div>
             </div>
-          </div>
 
-          {/* Interactive 7-Card Fanned 3D Arc */}
-          <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-            <ScrollFanArcStage onSelectTab={setActiveTab} />
-          </div>
-        </section>
-
-        {/* Section 2: Royal Violet Overview & Product Mockup Module */}
-        <section id="showcase-preview" className="relative overflow-hidden bg-[#000000] py-20 sm:py-28">
-          {/* Screen-blended Dashboard Violet Glow Strip */}
-          <img
-            src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/e0e14572-12e1-4c08-b471-a21521844945.png"
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none select-none absolute left-1/2 -translate-x-1/2 top-16 w-[1240px] max-w-none mix-blend-screen opacity-80"
-          />
-
-          <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            <ScrollReveal>
-              <div className="text-center max-w-2xl mx-auto space-y-3">
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#a020ff]">
-                  OVERVIEW · PRODUCT ARCHITECTURE
-                </p>
-                <h2 className="font-display-serif font-light text-4xl sm:text-5xl leading-[0.95] text-[#f7f7f8]">
-                  Every account, <em className="italic text-[#d4a6ff]">unified</em> in real time.
-                </h2>
+            <div className="dashboard" data-reveal style={{ '--rd': '160ms' } as CSSProperties}>
+              <div className="dash-top">
+                <span>Net Worth · Dec 2026</span>
+                <span className="dash-live">
+                  <span className="dash-live-dot" />
+                  <span>Live</span>
+                </span>
               </div>
-            </ScrollReveal>
 
-            <ScrollPerspectiveReveal>
-              <div className="relative rounded-[16px] p-[1px] bg-gradient-to-b from-[#9312ff]/60 via-[#9312ff]/20 to-white/[0.08] shadow-[0_24px_90px_rgba(147,18,255,0.18)]">
-                {/* Thin Glowing Violet Light Line Along Top Edge */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-x-12 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#a020ff] to-transparent blur-[1px]"
-                />
-                <div
-                  className="rounded-[15px] overflow-hidden backdrop-blur-xl"
-                  style={{
-                    background: 'linear-gradient(180deg, rgba(16, 12, 24, 0.94) 0%, rgba(8, 8, 12, 0.98) 100%)',
-                  }}
-                >
-                  {/* Chrome Header & Tab Switcher */}
-                  <div className="px-5 py-3.5 border-b border-white/[0.08] bg-black/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="w-2 h-2 rounded-full bg-[#9312ff] shadow-[0_0_10px_#9312ff]" />
-                      <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#8b8988]">
-                        WEALTHGUARD // LIVE WORKSPACE PREVIEW
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {[
-                        { id: 'dashboard', label: 'Dashboard' },
-                        { id: 'accounts', label: 'Accounts & Angel One' },
-                        { id: 'portfolio', label: 'Portfolio' },
-                        { id: 'ai', label: 'AI Analyst' },
-                      ].map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setActiveTab(tab.id as PreviewTab)}
-                          className={`px-3 py-1 rounded-[8px] font-mono text-[11px] uppercase tracking-[0.06em] transition-all ${
-                            activeTab === tab.id
-                              ? 'text-white font-medium shadow-[0_0_16px_rgba(147,18,255,0.45)]'
-                              : 'text-[#8b8988] hover:text-white bg-white/[0.04]'
-                          }`}
-                          style={
-                            activeTab === tab.id
-                              ? { background: 'linear-gradient(135deg, #a020ff 0%, #7a1cf8 100%)' }
-                              : undefined
-                          }
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Preview Canvas */}
-                  <div className="p-5 sm:p-8 bg-[#07070a]/90 space-y-6">
-                    {activeTab === 'dashboard' && (
-                      <div className="space-y-6">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                          {[
-                            { label: 'NET INBOUND', val: '₹2,09,000', delta: '+12.5%', up: true, sub: 'Salary + Dividends', icon: ArrowUpRight },
-                            { label: 'NET OUTBOUND', val: '₹64,250', delta: '-3.1%', up: false, sub: 'Categorized UPI & Bills', icon: ArrowDownRight },
-                            { label: 'NET CASH FLOW', val: '+₹1,44,750', delta: '+18.4%', up: true, sub: '69.3% savings rate', icon: Wallet },
-                            { label: 'PORTFOLIO CORPUS', val: '₹18,45,800', delta: '+14.8%', up: true, sub: 'Angel One + Mutual Funds', icon: TrendingUp },
-                          ].map((k) => {
-                            const Icon = k.icon
-                            return (
-                              <div key={k.label} className="p-4 rounded-[12px] bg-white/[0.03] border border-white/[0.08] space-y-1.5">
-                                <div className="flex items-center justify-between">
-                                  <span className="font-mono text-[10px] tracking-[0.14em] text-[#8b8988]">{k.label}</span>
-                                  <Icon className="w-4 h-4 text-[#a020ff]" />
-                                </div>
-                                <div className="flex items-baseline justify-between gap-2">
-                                  <p className="text-xl font-mono font-medium text-[#f7f7f8] tabular-nums">{k.val}</p>
-                                  <span
-                                    className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded"
-                                    style={{
-                                      color: k.up ? '#45b558' : '#f03b2a',
-                                      backgroundColor: k.up ? 'rgba(69,181,88,0.12)' : 'rgba(240,59,42,0.12)',
-                                    }}
-                                  >
-                                    {k.delta}
-                                  </span>
-                                </div>
-                                <p className="text-[11px] text-[#8b8988]">{k.sub}</p>
-                              </div>
-                            )
-                          })}
-                        </div>
-
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                          {/* Violet Area Chart */}
-                          <div className="lg:col-span-8 p-5 rounded-[12px] bg-white/[0.03] border border-white/[0.08] space-y-3">
-                            <div className="flex items-center justify-between">
-                              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8b8988]">
-                                DAILY DYNAMICS · CASHFLOW &amp; NET WORTH
-                              </span>
-                              <span className="font-mono text-[11px] text-[#45b558]">+18.4% VS LAST MONTH</span>
-                            </div>
-                            <svg viewBox="0 0 800 150" className="w-full h-36 overflow-visible" aria-hidden="true">
-                              <defs>
-                                <linearGradient id="violetAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                  <stop offset="0%" stopColor="#9312ff" stopOpacity="0.42" />
-                                  <stop offset="100%" stopColor="#9312ff" stopOpacity="0" />
-                                </linearGradient>
-                              </defs>
-                              {[35, 75, 115].map((y) => (
-                                <line key={y} x1="0" y1={y} x2="800" y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 6" />
-                              ))}
-                              <path
-                                d="M 0 115 C 110 100, 190 72, 290 78 C 390 84, 470 42, 580 48 C 660 52, 730 24, 800 16 L 800 150 L 0 150 Z"
-                                fill="url(#violetAreaGrad)"
-                              />
-                              <path
-                                d="M 0 115 C 110 100, 190 72, 290 78 C 390 84, 470 42, 580 48 C 660 52, 730 24, 800 16"
-                                fill="none"
-                                stroke="#a020ff"
-                                strokeWidth="2.5"
-                              />
-                              <path
-                                d="M 0 132 C 110 128, 190 120, 290 124 C 390 128, 470 112, 580 116 C 660 120, 730 104, 800 96"
-                                fill="none"
-                                stroke="#8b8988"
-                                strokeWidth="1.5"
-                                strokeDasharray="4 4"
-                              />
-                            </svg>
-                          </div>
-
-                          {/* Monthly Summary Card */}
-                          <div className="lg:col-span-4 p-5 rounded-[12px] bg-white/[0.03] border border-white/[0.08] flex flex-col justify-between space-y-4">
-                            <div>
-                              <p className="text-sm font-medium text-[#f7f7f8]">December 2026</p>
-                              <p className="text-[11px] text-[#8b8988] mt-0.5">Start date–Now (monthly)</p>
-                            </div>
-                            <div className="space-y-2.5 text-xs">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[#8b8988]">Monthly SIPs</span>
-                                <span className="font-mono text-[#f7f7f8]">
-                                  ₹25,000 <span className="text-[#45b558]">+8.4%</span>
-                                </span>
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <span className="text-[#8b8988]">Avg. broker sync</span>
-                                <span className="font-mono text-[#f7f7f8]">0.42s</span>
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <span className="text-[#8b8988]">Savings rate</span>
-                                <span className="font-mono text-[#f7f7f8]">
-                                  69.3% <span className="text-[#45b558]">+2.1%</span>
-                                </span>
-                              </div>
-                            </div>
-                            <div className="pt-3 border-t border-white/[0.08] text-[11px] text-[#8b8988]">
-                              Connected: <span className="text-[#f7f7f8]">Angel One · Slice · Zerodha</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {activeTab === 'accounts' && (
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {[
-                          { tag: 'SALARY', title: 'HDFC Salary Account', sub: 'PDF & CSV Auto-Import', val: '₹2,45,000', icon: Landmark },
-                          { tag: 'SMARTAPI LIVE', title: 'Angel One Demat', sub: 'CDSL · Direct API Sync', val: '₹12,84,300', icon: LineChart },
-                          { tag: 'ON-CHAIN RPC', title: 'Ethereum Public Vault', sub: 'Live INR Conversion', val: '₹3,16,500', icon: Coins },
-                        ].map((c) => {
-                          const Icon = c.icon
-                          return (
-                            <div key={c.title} className="p-5 rounded-[12px] bg-[#17181a] border border-white/[0.06] space-y-3">
-                              <div className="flex items-center justify-between">
-                                <Icon className="w-5 h-5 text-white" />
-                                <span className="font-mono text-[10px] tracking-[0.14em] text-[#00b3dd]">{c.tag}</span>
-                              </div>
-                              <div>
-                                <p className="text-sm font-medium text-white">{c.title}</p>
-                                <p className="text-xs text-[#9f9fa0] mt-0.5">{c.sub}</p>
-                              </div>
-                              <p className="text-xl font-mono text-white">{c.val}</p>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
-
-                    {activeTab === 'portfolio' && (
-                      <div className="overflow-x-auto rounded-[12px] border border-white/[0.06] bg-[#17181a]">
-                        <table className="table text-xs">
-                          <thead>
-                            <tr>
-                              <th>Symbol</th>
-                              <th>Broker</th>
-                              <th className="text-right">Qty</th>
-                              <th className="text-right">Avg Price</th>
-                              <th className="text-right">Value</th>
-                              <th className="text-right">P&amp;L</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {[
-                              { sym: 'RELIANCE', broker: 'Angel One', qty: 25, avg: '₹2,680', val: '₹73,750', pnl: '+10.1%' },
-                              { sym: 'TCS', broker: 'Angel One', qty: 12, avg: '₹3,710', val: '₹49,440', pnl: '+11.0%' },
-                              { sym: 'INFY', broker: 'Zerodha', qty: 40, avg: '₹1,540', val: '₹69,200', pnl: '+12.3%' },
-                            ].map((r) => (
-                              <tr key={r.sym}>
-                                <td className="font-mono font-medium text-white">{r.sym}</td>
-                                <td className="text-[#9f9fa0]">{r.broker}</td>
-                                <td className="text-right font-mono">{r.qty}</td>
-                                <td className="text-right font-mono text-[#9f9fa0]">{r.avg}</td>
-                                <td className="text-right font-mono text-white">{r.val}</td>
-                                <td className="text-right font-mono text-[#00b3dd]">{r.pnl}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-
-                    {activeTab === 'ai' && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="p-5 rounded-[12px] bg-[#17181a] border border-white/[0.06] space-y-2.5">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#00b3dd]">
-                            SCREENSHOT PARSER
-                          </span>
-                          <p className="text-sm text-[#f5f5f7] leading-relaxed">
-                            Upload a screenshot from Angel One, Groww, or Zerodha and WealthGuard extracts every ticker, quantity, and buy price straight into your portfolio.
-                          </p>
-                        </div>
-                        <div className="p-5 rounded-[12px] bg-[#17181a] border border-white/[0.06] space-y-2.5">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#847dff]">
-                            SAMPLE QUERY
-                          </span>
-                          <p className="text-xs font-mono text-white bg-black p-3 rounded-[8px] border border-white/[0.08]">
-                            “Analyze my equity vs fixed-income exposure and monthly burn rate.”
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
+              <div className="dash-bars">
+                {BAR_HEIGHTS.map((pct, i) => (
+                  <div
+                    key={i}
+                    className="dash-bar"
+                    style={{
+                      height: `${pct}%`,
+                      animationDelay: `${i * 90}ms`,
+                    }}
+                  />
+                ))}
               </div>
-            </ScrollPerspectiveReveal>
-          </div>
-        </section>
 
-        {/* Section 3: 6 Full-Bleed Chromatic Feature Category Cards */}
-        <section id="modules" className="relative overflow-hidden bg-[#0a0b0e] py-20 sm:py-28">
-          <img
-            src="/images/modules-bg.webp"
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-55 pointer-events-none select-none"
-            style={{
-              maskImage:
-                'radial-gradient(ellipse 90% 85% at 50% 50%, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 100%)',
-              WebkitMaskImage:
-                'radial-gradient(ellipse 90% 85% at 50% 50%, rgba(0,0,0,1) 30%, rgba(0,0,0,0) 100%)',
-            }}
-          />
-          <div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-            <ScrollReveal>
-              <div className="text-center max-w-2xl mx-auto space-y-3">
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#9f9fa0]">
-                  CURATED MODULES
-                </p>
-                <h2 className="font-display-serif font-light text-4xl sm:text-6xl leading-[0.94] text-white">
-                  Six lenses on your <em className="italic">entire</em> net worth.
-                </h2>
-              </div>
-            </ScrollReveal>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {CHROMATIC_MODULES.map((mod, idx) => {
-                const Icon = mod.icon
-                return (
-                  <ScrollReveal key={mod.title} delayMs={idx * 70}>
-                    <div
-                      style={{ backgroundColor: mod.bg }}
-                      className={`group relative overflow-hidden rounded-[30px] p-8 min-h-[280px] flex flex-col justify-between border border-white/[0.08] transition-transform duration-200 hover:-translate-y-1 ${mod.text}`}
-                    >
-                      <img
-                        src={mod.image}
-                        alt=""
-                        aria-hidden="true"
-                        loading="lazy"
-                        decoding="async"
-                        className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105 pointer-events-none select-none"
-                      />
+              <div className="dash-rows">
+                {FUNNEL_ROWS.map((row) => (
+                  <div key={row.label} className="dash-row">
+                    <span>{row.label}</span>
+                    <div className="dash-track">
                       <div
-                        aria-hidden="true"
-                        className="absolute inset-0 pointer-events-none"
-                        style={{ background: mod.scrim }}
+                        className="dash-fill"
+                        style={{ '--w': row.pct } as CSSProperties}
                       />
-                      <Icon className="relative z-10 w-7 h-7 stroke-[1.6]" />
-                      <div className="relative z-10 space-y-2.5 pt-8">
-                        <h3 className="font-display-serif font-light text-[34px] leading-[0.95]">
-                          {mod.title}
-                        </h3>
-                        <p className={`text-sm sm:text-base font-normal leading-[1.5] ${mod.sub}`}>
-                          {mod.desc}
-                        </p>
-                      </div>
                     </div>
-                  </ScrollReveal>
-                )
-              })}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-        </section>
 
-        {/* Section 4: Inverted Silver (#cacaca) Contrast Block + Real Ecosystem Logos */}
-        <section id="ecosystem" className="bg-[#090a0b] py-20 sm:py-28">
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
-            <ScrollReveal>
-              <div className="relative overflow-hidden rounded-[30px] bg-[#cacaca] text-black p-8 sm:p-12 space-y-10">
-                <img
-                  src="/images/ecosystem-bg.webp"
-                  alt=""
-                  aria-hidden="true"
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover object-center opacity-60 pointer-events-none select-none"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background:
-                      'linear-gradient(135deg, rgba(220,220,222,0.72) 0%, rgba(202,202,204,0.45) 100%)',
-                  }}
-                />
-                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-                  <div className="lg:col-span-7 space-y-3">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-black/70">
-                      CONNECTED ECOSYSTEM
-                    </p>
-                    <h2 className="font-display-serif font-light text-4xl sm:text-5xl leading-[0.95] text-black">
-                      Built for Indian brokers, banks, and <em className="italic">on-chain</em> vaults.
-                    </h2>
-                  </div>
-                  <p className="lg:col-span-5 text-sm sm:text-base text-black/80 leading-[1.5]">
-                    Unify Demat holdings, salary accounts, bank PDF statements, and crypto wallets without spreadsheets or hidden fees.
-                  </p>
-                </div>
-
-                <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3">
-                  {[
-                    { id: 'angelone', name: 'Angel One' },
-                    { id: 'zerodha', name: 'Zerodha' },
-                    { id: 'groww', name: 'Groww' },
-                    { id: 'dhan', name: 'Dhan' },
-                    { id: 'upstox', name: 'Upstox' },
-                    { id: 'hdfc', name: 'HDFC Bank' },
-                    { id: 'sbi', name: 'SBI' },
-                    { id: 'icici', name: 'ICICI Bank' },
-                    { id: 'bitcoin', name: 'Bitcoin' },
-                    { id: 'ethereum', name: 'Ethereum' },
-                    { id: 'solana', name: 'Solana' },
-                    { id: 'polygon', name: 'Polygon' },
-                  ].map((item) => (
-                    <div
-                      key={item.name}
-                      className="p-3.5 rounded-[16px] bg-black/[0.06] border border-black/10 flex flex-col items-center justify-center gap-2 text-center"
-                    >
-                      <EcosystemLogo id={item.id} />
-                      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-black font-medium truncate w-full">
-                        {item.name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+          <div className="stats">
+            {STATS.map((s, idx) => (
+              <div
+                key={s.label}
+                className="stat"
+                data-reveal
+                style={{ '--rd': `${idx * 80}ms` } as CSSProperties}
+              >
+                <div className="stat-value">{s.value}</div>
+                <div className="stat-label">{s.label}</div>
               </div>
-            </ScrollReveal>
+            ))}
           </div>
         </section>
 
-        {/* Section 5: Closing Editorial CTA */}
-        <section className="relative overflow-hidden bg-[#0f1011] py-24 sm:py-32 border-t border-white/[0.08] text-center">
-          {/* Custom Generated Midnight Gallery Monoliths Backdrop */}
-          <img
-            src="/images/wealth-vault-art.webp"
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-35 pointer-events-none select-none"
-            style={{
-              maskImage:
-                'radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0) 100%)',
-              WebkitMaskImage:
-                'radial-gradient(ellipse 85% 80% at 50% 50%, rgba(0,0,0,1) 20%, rgba(0,0,0,0) 100%)',
-            }}
-          />
-          <div className="relative z-10">
-            <ScrollReveal>
-              <div className="max-w-2xl mx-auto px-4 space-y-6">
-                <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#9f9fa0]">
-                  <ShieldCheck className="w-4 h-4 text-[#00b3dd]" />
-                  <span>Free to use · Zero hidden fees · 18+</span>
-                </div>
-                <h2 className="font-display-serif font-light text-4xl sm:text-6xl leading-[0.95] text-white">
-                  <em className="italic">Simplify</em> how you see every rupee.
-                </h2>
-                <p className="text-base font-light text-[#9f9fa0] max-w-md mx-auto">
-                  Open your encrypted WealthGuard AI workspace in under a minute.
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                  <Link
-                    to="/register"
-                    className="inline-flex items-center gap-2 bg-white text-black hover:bg-[#f5f5f7] rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-colors duration-200"
-                  >
-                    <span>Get Started</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center gap-2 border border-white text-white hover:bg-white/[0.08] rounded-[8px] px-[18px] py-[12px] text-base font-normal transition-colors duration-200"
-                  >
-                    <span>Log In</span>
-                  </Link>
-                </div>
-              </div>
-            </ScrollReveal>
+        {/* SECTION 4 · CTA + FOOTER */}
+        <section className="section cta" id="cta">
+          <div className="cta-card">
+            <span className="eyebrow" data-reveal style={{ '--rd': '60ms' } as CSSProperties}>
+              Ready when you are
+            </span>
+            <h2 data-reveal style={{ '--rd': '140ms' } as CSSProperties}>
+              Put your wealth on a new trajectory
+            </h2>
+            <p data-reveal style={{ '--rd': '220ms' } as CSSProperties}>
+              Launch in under a minute. Zero hidden fees. Connect your Indian banks, Demat brokers, and AI wealth copilot in one private vault.
+            </p>
+            <div className="hero-actions" data-reveal style={{ '--rd': '300ms', marginTop: 0 } as CSSProperties}>
+              <Link to="/register" className="btn btn-primary">
+                <span>Start Free Right Now</span>
+                <AscendIcon name="arrow" />
+              </Link>
+              <Link to="/login" className="btn btn-outline">
+                Sign In
+              </Link>
+            </div>
           </div>
-        </section>
-      </main>
 
-      <div className="bg-[#090a0b]">
+          <footer className="footer">
+            <div className="footer-brand space-y-3 max-w-xs">
+              <BrandLogo size="sm" badge="Private" />
+              <p className="text-sm text-[#9aa6c4]">
+                The private wealth command center for ambitious Indian investors. © {year} WealthGuard AI.
+              </p>
+            </div>
+            <div className="footer-cols">
+              <div className="footer-col">
+                <h4>Product</h4>
+                <a href="#features">Features</a>
+                <a href="#solutions">Showcase</a>
+                <a href="#ecosystem">Ecosystem</a>
+              </div>
+              <div className="footer-col">
+                <h4>Workspace</h4>
+                <Link to="/register">Create Account</Link>
+                <Link to="/login">Sign In</Link>
+                <Link to="/dashboard">Dashboard</Link>
+              </div>
+              <div className="footer-col">
+                <h4>Legal</h4>
+                <Link to="/privacy">Privacy Policy</Link>
+                <Link to="/terms">Terms</Link>
+                <Link to="/cookies">Cookies</Link>
+              </div>
+            </div>
+          </footer>
+        </section>
+
         <LegalFooter />
       </div>
     </div>
