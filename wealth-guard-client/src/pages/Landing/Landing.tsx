@@ -135,14 +135,6 @@ const FEATURES = [
   },
 ]
 
-const BAR_HEIGHTS = [62, 88, 47, 95, 71, 80, 58]
-const FUNNEL_ROWS = [
-  { label: 'Equities & Demat', pct: '90%' },
-  { label: 'Mutual Funds & SIP', pct: '72%' },
-  { label: 'Salary & Savings', pct: '48%' },
-  { label: 'Crypto On-Chain', pct: '34%' },
-]
-
 const STATS = [
   { value: '3.4×', label: 'Faster statement triage' },
   { value: '99.8%', label: 'PDF & UPI parse accuracy' },
@@ -1116,38 +1108,21 @@ export function Landing() {
 
             <div className="dashboard" data-reveal style={{ '--rd': '160ms' } as CSSProperties}>
               <div className="dash-top">
-                <span>Net Worth · Dec 2026</span>
+                <span>WealthGuard · Live Dashboard</span>
                 <span className="dash-live">
                   <span className="dash-live-dot" />
                   <span>Live</span>
                 </span>
               </div>
 
-              <div className="dash-bars">
-                {BAR_HEIGHTS.map((pct, i) => (
-                  <div
-                    key={i}
-                    className="dash-bar"
-                    style={{
-                      height: `${pct}%`,
-                      animationDelay: `${i * 90}ms`,
-                    }}
-                  />
-                ))}
-              </div>
-
-              <div className="dash-rows">
-                {FUNNEL_ROWS.map((row) => (
-                  <div key={row.label} className="dash-row">
-                    <span>{row.label}</span>
-                    <div className="dash-track">
-                      <div
-                        className="dash-fill"
-                        style={{ '--w': row.pct } as CSSProperties}
-                      />
-                    </div>
-                  </div>
-                ))}
+              <div className="overflow-hidden rounded-[14px] border border-white/10 bg-[#070a14]">
+                <img
+                  src="/images/dashboard-preview.webp"
+                  alt="WealthGuard AI Live Dashboard"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-auto block object-cover"
+                />
               </div>
             </div>
           </div>
